@@ -1,0 +1,2423 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>REMIDI PSAS Informatika Fase E</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter (Sans-serif) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            midnight: {
+              DEFAULT: '#0f1330',
+              card: '#171c45',
+              elevated: '#1f2658',
+              deep: '#0a0d22',
+            },
+            pyellow: {
+              DEFAULT: '#fef08a',
+              strong: '#fde047',
+              soft: 'rgba(254, 240, 138, 0.14)',
+            },
+            lpink: {
+              DEFAULT: '#fbcfe8',
+              strong: '#f9a8d4',
+              soft: 'rgba(251, 207, 232, 0.14)',
+            },
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Variabel tema dinamis:
+       Paket A -> Pastel Yellow (#fef08a)
+       Paket B -> Light Pink (#fbcfe8)
+       Paket C -> Kombinasi Pastel Yellow & Light Pink */
+    :root {
+      --accent: #fef08a;
+      --accent-hover: #fde047;
+      --accent-soft: rgba(254, 240, 138, 0.14);
+      --accent-border: rgba(254, 240, 138, 0.4);
+      --accent-ring: rgba(254, 240, 138, 0.35);
+      --accent-gradient: linear-gradient(135deg, #fef08a 0%, #fde047 100%);
+    }
+
+    body.theme-b {
+      --accent: #fbcfe8;
+      --accent-hover: #f9a8d4;
+      --accent-soft: rgba(251, 207, 232, 0.14);
+      --accent-border: rgba(251, 207, 232, 0.4);
+      --accent-ring: rgba(251, 207, 232, 0.35);
+      --accent-gradient: linear-gradient(135deg, #fbcfe8 0%, #f9a8d4 100%);
+    }
+
+    body.theme-c {
+      --accent: #fef08a;
+      --accent-hover: #fbcfe8;
+      --accent-soft: rgba(251, 207, 232, 0.15);
+      --accent-border: rgba(254, 240, 138, 0.45);
+      --accent-ring: rgba(251, 207, 232, 0.38);
+      --accent-gradient: linear-gradient(135deg, #fef08a 0%, #fbcfe8 100%);
+    }
+
+    /* Utilitas kelas berbasis variabel tema aktif */
+    .bg-accent { background: var(--accent-gradient); }
+    .bg-accent-solid { background-color: var(--accent); }
+    .hover\:bg-accent-hover:hover { background-color: var(--accent-hover); filter: brightness(1.03); }
+    .bg-accent-soft { background-color: var(--accent-soft); }
+    .text-accent { color: var(--accent); }
+    .border-accent { border-color: var(--accent); }
+    .border-accent-soft { border-color: var(--accent-border); }
+
+    /* Pengaturan dasar font sans berukuran 12pt, latar belakang #0f1330, teks putih */
+    html, body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      font-size: 12pt;
+      background-color: #0f1330;
+      color: #ffffff;
+      overflow-x: hidden;
+    }
+
+    /* Animasi transisi antar halaman/soal */
+    .fade-in {
+      animation: fadeIn 0.28s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* Gaya khusus untuk slot Drag and Drop */
+    .drop-slot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 150px;
+      min-height: 38px;
+      padding: 4px 12px;
+      margin: 4px 4px;
+      vertical-align: middle;
+      border: 2px dashed var(--accent);
+      border-radius: 10px;
+      background-color: rgba(15, 19, 48, 0.85);
+      color: var(--accent);
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .drop-slot.drop-slot-full {
+      display: flex;
+      width: 100%;
+      min-height: 48px;
+      margin: 0;
+      text-align: left;
+      justify-content: flex-start;
+      padding: 8px 14px;
+    }
+    .drop-slot.drag-over {
+      background-color: var(--accent-soft);
+      border-style: solid;
+      transform: scale(1.02);
+    }
+    .drop-slot.filled {
+      border-style: solid;
+      background: var(--accent-gradient);
+      color: #0f1330;
+      font-weight: 700;
+    }
+    .drop-slot.selected-target {
+      box-shadow: 0 0 0 3px var(--accent-ring);
+    }
+
+    /* Gaya kartu jawaban yang bisa di-drag atau di-tap */
+    .drag-card {
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: grab;
+      transition: all 0.18s ease;
+    }
+    .drag-card:active {
+      cursor: grabbing;
+    }
+    .drag-card.dragging {
+      opacity: 0.45;
+      transform: scale(0.97);
+    }
+    .drag-card.card-selected {
+      background: var(--accent-gradient);
+      color: #0f1330;
+      border-color: var(--accent);
+      box-shadow: 0 6px 16px var(--accent-ring);
+      transform: translateY(-2px);
+      font-weight: 700;
+    }
+
+    /* Latar belakang halaman depan 16:9 dengan overlay #0f1330 + bias pastel yellow & light pink di atas bg.jpg */
+    .hero-bg-16-9 {
+      background-color: #0f1330;
+      background-image:
+        radial-gradient(circle at 18% 20%, rgba(254, 240, 138, 0.22) 0%, transparent 45%),
+        radial-gradient(circle at 82% 80%, rgba(251, 207, 232, 0.24) 0%, transparent 48%),
+        linear-gradient(135deg, rgba(15, 19, 48, 0.88) 0%, rgba(23, 28, 69, 0.82) 100%),
+        url('bg.jpg');
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-midnight text-white flex flex-col">
+
+  <!-- Audio Latar Belakang (bgm.mp3) -->
+  <!-- Letakkan file bgm.mp3 di folder yang sama dengan file HTML ini di GitHub -->
+  <audio id="bgmAudio" src="bgm.mp3" loop autoplay preload="auto"></audio>
+
+  <!-- Tombol Kontrol Musik Mengambang (Pojok Kanan Atas) -->
+  <div class="fixed top-4 right-4 z-50">
+    <button
+      id="bgmToggleBtn"
+      type="button"
+      onclick="toggleBGM()"
+      aria-label="Putar atau matikan musik latar"
+      class="flex items-center gap-2 px-3.5 py-2 rounded-full bg-midnight-card/90 text-pyellow border border-pyellow/35 shadow-lg hover:bg-pyellow hover:text-midnight transition-all text-sm font-semibold backdrop-blur"
+    >
+      <span id="bgmIcon">🔊</span>
+      <span id="bgmLabel" class="hidden sm:inline">Musik: Nyala</span>
+    </button>
+  </div>
+
+  <!-- Wadah Utama Single Page Application -->
+  <main class="flex-1 w-full max-w-5xl mx-auto px-4 py-6 sm:py-10 flex flex-col justify-center">
+
+    <!-- ==================== HALAMAN 1: HALAMAN DEPAN (IDENTITAS) ==================== -->
+    <section id="view-landing" class="fade-in w-full">
+      <div class="bg-midnight-card rounded-2xl shadow-2xl border border-white/15 overflow-hidden">
+
+        <!-- Banner 16:9 dengan bg.jpg sekaligus wadah Form Identitas -->
+        <div class="hero-bg-16-9 w-full sm:aspect-video min-h-[480px] flex flex-col items-center justify-center text-center p-6 sm:p-10 relative">
+          <span class="inline-block px-4 py-1.5 rounded-full bg-pyellow/15 border border-pyellow/40 text-pyellow text-xs sm:text-sm font-semibold tracking-wide uppercase mb-3 sm:mb-4 backdrop-blur-sm">
+            Evaluasi Remidial • Paket A, B &amp; C
+          </span>
+          <h1 class="text-2xl sm:text-3xl md:text-4xl font-extrabold text-white leading-tight drop-shadow-sm">
+            REMIDI PSAS Informatika Fase E
+          </h1>
+          <p class="mt-2 sm:mt-3 text-sm sm:text-base md:text-lg text-lpink max-w-2xl font-medium">
+            Materi: Berpikir Komputasional, Himpunan, Struktur Data, Pengolahan Data &amp; Literasi Digital
+          </p>
+
+          <!-- Form Pengisian Identitas Siswa di dalam Background -->
+          <div class="mt-6 sm:mt-8 w-full max-w-md bg-midnight/85 backdrop-blur-md rounded-2xl p-5 sm:p-6 shadow-2xl border border-white/20 text-left">
+            <form id="identityForm" onsubmit="goToPackageSelection(event)" class="space-y-4">
+              <div>
+                <label for="studentNameInput" class="block text-pyellow font-bold mb-2">
+                  Nama Lengkap
+                </label>
+                <input
+                  id="studentNameInput"
+                  type="text"
+                  autocomplete="name"
+                  placeholder="Masukkan nama lengkap kamu di sini..."
+                  class="w-full px-4 py-3 rounded-xl border-2 border-white/20 focus:border-pyellow focus:outline-none focus:ring-4 focus:ring-pyellow/20 transition-all text-white placeholder-slate-400 bg-midnight-deep/90"
+                />
+                <p id="nameError" class="hidden mt-2 text-sm text-lpink font-semibold">
+                  Mohon isi nama lengkap terlebih dahulu sebelum melanjutkan.
+                </p>
+              </div>
+
+              <button
+                type="submit"
+                class="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-pyellow to-lpink hover:brightness-105 active:scale-[0.99] text-midnight font-extrabold shadow-lg shadow-pyellow/15 transition-all flex items-center justify-center gap-2"
+              >
+                <span>Lanjut Pilih Paket</span>
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                </svg>
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== HALAMAN 2: PILIH PAKET REMIDI (A, B, C) ==================== -->
+    <section id="view-package" class="hidden fade-in w-full">
+      <div class="bg-midnight-card rounded-2xl shadow-2xl border border-white/15 overflow-hidden p-6 sm:p-10">
+        <div class="text-center max-w-2xl mx-auto">
+          <span class="inline-block px-3.5 py-1 rounded-full bg-pyellow/15 text-pyellow border border-pyellow/30 text-xs font-bold uppercase tracking-wider mb-3">
+            Langkah 2 • Pemilihan Paket Soal
+          </span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-white">
+            Pilih Paket Remidi
+          </h2>
+          <p class="mt-2 text-slate-300">
+            Halo, <span id="packageStudentName" class="font-bold text-pyellow"></span>! Silakan pilih paket remidi sesuai perolehan nilaimu sebelumnya.
+          </p>
+        </div>
+
+        <!-- Tiga Tombol Pilihan Paket: A (<60), B (<70), C (<80) -->
+        <div class="mt-8 grid grid-cols-1 md:grid-cols-3 gap-5">
+          <!-- Paket A (Nilai <60) - Aksen Pastel Yellow -->
+          <button
+            type="button"
+            onclick="selectPackageAndStart('A')"
+            class="group text-left p-6 rounded-2xl border-2 border-pyellow/60 bg-midnight-elevated/70 hover:bg-pyellow hover:text-midnight transition-all shadow-lg hover:shadow-pyellow/20 hover:-translate-y-1 flex flex-col justify-between"
+          >
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-4">
+                <span class="px-3 py-1 rounded-full bg-pyellow text-midnight group-hover:bg-midnight group-hover:text-pyellow text-xs font-extrabold uppercase tracking-wide transition-colors">
+                  Paket A
+                </span>
+                <span class="text-xs font-bold text-pyellow group-hover:text-midnight">25 Soal</span>
+              </div>
+              <h3 class="text-xl font-extrabold text-pyellow group-hover:text-midnight transition-colors">
+                Paket A (Nilai &lt;60)
+              </h3>
+              <p class="text-xs text-slate-300 group-hover:text-midnight/80 mt-1 font-medium">
+                Pemahaman Konsep Dasar
+              </p>
+              <ul class="mt-4 space-y-1.5 text-sm text-slate-200 group-hover:text-midnight/90">
+                <li>&bull; 15 Pilihan Ganda</li>
+                <li>&bull; 5 Benar / Salah</li>
+                <li>&bull; 5 Drag and Drop</li>
+              </ul>
+            </div>
+            <div class="mt-6 pt-4 border-t border-white/10 group-hover:border-midnight/20 flex items-center justify-between font-bold text-pyellow group-hover:text-midnight">
+              <span>Mulai Paket A</span>
+              <span class="text-lg transition-transform group-hover:translate-x-1">&rarr;</span>
+            </div>
+          </button>
+
+          <!-- Paket B (Nilai <70) - Aksen Light Pink -->
+          <button
+            type="button"
+            onclick="selectPackageAndStart('B')"
+            class="group text-left p-6 rounded-2xl border-2 border-lpink/60 bg-midnight-elevated/70 hover:bg-lpink hover:text-midnight transition-all shadow-lg hover:shadow-lpink/20 hover:-translate-y-1 flex flex-col justify-between"
+          >
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-4">
+                <span class="px-3 py-1 rounded-full bg-lpink text-midnight group-hover:bg-midnight group-hover:text-lpink text-xs font-extrabold uppercase tracking-wide transition-colors">
+                  Paket B
+                </span>
+                <span class="text-xs font-bold text-lpink group-hover:text-midnight">25 Soal</span>
+              </div>
+              <h3 class="text-xl font-extrabold text-lpink group-hover:text-midnight transition-colors">
+                Paket B (Nilai &lt;70)
+              </h3>
+              <p class="text-xs text-slate-300 group-hover:text-midnight/80 mt-1 font-medium">
+                Diagnostik per Indikator
+              </p>
+              <ul class="mt-4 space-y-1.5 text-sm text-slate-200 group-hover:text-midnight/90">
+                <li>&bull; 19 Pilihan Ganda</li>
+                <li>&bull; 1 Mengurutkan Langkah</li>
+                <li>&bull; 5 Drag and Drop</li>
+              </ul>
+            </div>
+            <div class="mt-6 pt-4 border-t border-white/10 group-hover:border-midnight/20 flex items-center justify-between font-bold text-lpink group-hover:text-midnight">
+              <span>Mulai Paket B</span>
+              <span class="text-lg transition-transform group-hover:translate-x-1">&rarr;</span>
+            </div>
+          </button>
+
+          <!-- Paket C (Nilai <80) - Aksen Kombinasi Pastel Yellow & Light Pink -->
+          <button
+            type="button"
+            onclick="selectPackageAndStart('C')"
+            class="group text-left p-6 rounded-2xl border-2 border-pyellow/60 bg-midnight-elevated/70 hover:bg-gradient-to-br hover:from-pyellow hover:to-lpink hover:text-midnight transition-all shadow-lg hover:shadow-lpink/20 hover:-translate-y-1 flex flex-col justify-between"
+          >
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-4">
+                <span class="px-3 py-1 rounded-full bg-gradient-to-r from-pyellow to-lpink text-midnight group-hover:bg-midnight group-hover:from-midnight group-hover:to-midnight group-hover:text-pyellow text-xs font-extrabold uppercase tracking-wide transition-colors">
+                  Paket C
+                </span>
+                <span class="text-xs font-bold text-pyellow group-hover:text-midnight">21 Soal</span>
+              </div>
+              <h3 class="text-xl font-extrabold text-white group-hover:text-midnight transition-colors">
+                Paket C (Nilai &lt;80)
+              </h3>
+              <p class="text-xs text-lpink group-hover:text-midnight/80 mt-1 font-medium">
+                Penguatan &amp; Penerapan Konsep
+              </p>
+              <ul class="mt-4 space-y-1.5 text-sm text-slate-200 group-hover:text-midnight/90">
+                <li>&bull; 12 Pilihan Ganda</li>
+                <li>&bull; 4 PG Kompleks (3 Benar)</li>
+                <li>&bull; 5 Drag and Drop</li>
+              </ul>
+            </div>
+            <div class="mt-6 pt-4 border-t border-white/10 group-hover:border-midnight/20 flex items-center justify-between font-bold text-pyellow group-hover:text-midnight">
+              <span>Mulai Paket C</span>
+              <span class="text-lg transition-transform group-hover:translate-x-1">&rarr;</span>
+            </div>
+          </button>
+        </div>
+
+        <div class="mt-7 text-center">
+          <button
+            type="button"
+            onclick="showView('view-landing')"
+            class="text-sm font-semibold text-slate-300 hover:text-pyellow underline"
+          >
+            &larr; Kembali untuk mengubah nama
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== HALAMAN 3: PENGERJAAN SOAL (1 SOAL 1 HALAMAN) ==================== -->
+    <section id="view-quiz" class="hidden fade-in w-full">
+      <!-- Header Informasi Siswa & Progress -->
+      <div class="mb-5 bg-midnight-card rounded-2xl border border-white/15 shadow-lg p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="packageBadge" class="inline-block px-3 py-1 rounded-full bg-accent-soft text-accent border border-accent-soft text-xs font-bold tracking-wide">
+              Paket A
+            </span>
+            <span id="sectionBadge" class="inline-block px-3 py-1 rounded-full bg-accent text-midnight text-xs font-extrabold tracking-wide">
+              I. Pilihan Ganda
+            </span>
+          </div>
+          <div class="text-sm font-semibold text-slate-300">
+            Siswa: <span id="displayStudentName" class="text-accent font-bold"></span>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between text-sm font-semibold text-accent mb-2">
+          <span id="questionCounter">Soal 1 dari 25</span>
+          <span id="answeredCounter" class="text-slate-300 font-medium">Terjawab: 0 / 25</span>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="w-full h-2.5 bg-midnight-deep rounded-full overflow-hidden border border-white/10">
+          <div id="progressBar" class="h-full bg-accent rounded-full transition-all duration-300" style="width: 4%;"></div>
+        </div>
+      </div>
+
+      <!-- Kartu Soal Utama -->
+      <div id="questionCard" class="bg-midnight-card rounded-2xl border border-white/15 shadow-2xl p-5 sm:p-8">
+        <!-- Instruksi bagian -->
+        <p id="sectionInstruction" class="text-sm text-lpink font-medium mb-4 pb-3 border-b border-white/10"></p>
+
+        <!-- Konten Soal Dinamis -->
+        <div id="questionContainer" class="space-y-5"></div>
+
+        <!-- Pesan Peringatan Validasi (Pengganti alert) -->
+        <div id="quizNotice" class="hidden mt-5 p-3.5 rounded-xl bg-lpink/15 border border-lpink/45 text-lpink text-sm font-semibold"></div>
+
+        <!-- Navigasi Sebelumnya / Selanjutnya -->
+        <div class="mt-8 pt-5 border-t border-white/10 flex items-center justify-between gap-3">
+          <button
+            id="prevBtn"
+            type="button"
+            onclick="prevQuestion()"
+            class="px-5 py-3 rounded-xl border-2 border-accent text-accent font-bold hover:bg-accent-soft transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+          >
+            &larr; Sebelumnya
+          </button>
+
+          <button
+            id="nextBtn"
+            type="button"
+            onclick="nextQuestion()"
+            class="px-6 py-3 rounded-xl bg-accent hover:bg-accent-hover text-midnight font-extrabold shadow-md transition-all"
+          >
+            Selanjutnya &rarr;
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== HALAMAN 4: HASIL, SKOR AKHIR & REKAP JAWABAN ==================== -->
+    <section id="view-result" class="hidden fade-in w-full space-y-6">
+      <!-- Kartu Skor Utama -->
+      <div class="bg-midnight-card rounded-2xl border border-white/15 shadow-2xl overflow-hidden max-w-3xl mx-auto">
+        <!-- Bagian Atas Skor -->
+        <div class="bg-accent text-midnight p-8 text-center">
+          <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-midnight/15 mb-4">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-9 w-9 text-midnight" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-extrabold">Remidi Selesai!</h2>
+          <p id="resultPackageLabel" class="mt-1 text-midnight/80 font-bold"></p>
+        </div>
+
+        <!-- Detail Skor Siswa -->
+        <div class="p-6 sm:p-8 text-center space-y-6">
+          <div>
+            <div class="text-sm text-slate-300 font-medium">Nama Lengkap</div>
+            <div id="resultName" class="text-xl font-bold text-accent mt-0.5"></div>
+          </div>
+
+          <div class="inline-flex flex-col items-center justify-center px-10 py-6 rounded-2xl bg-accent-soft border-2 border-accent-soft">
+            <span class="text-sm font-semibold text-slate-200 uppercase tracking-wider">Skor Akhir</span>
+            <span id="resultScore" class="text-5xl sm:text-6xl font-extrabold text-accent mt-1">0</span>
+            <span id="resultDetail" class="text-sm font-semibold text-slate-300 mt-2">0 dari 25 soal benar</span>
+          </div>
+
+          <!-- Rincian Per Bagian -->
+          <div class="grid grid-cols-3 gap-3 text-center">
+            <div class="p-3 rounded-xl bg-midnight-elevated border border-white/10">
+              <div id="labelPart1" class="text-xs text-slate-300 font-medium">Pilihan Ganda</div>
+              <div id="scorePart1" class="font-bold text-accent mt-1">0 / 15</div>
+            </div>
+            <div class="p-3 rounded-xl bg-midnight-elevated border border-white/10">
+              <div id="labelPart2" class="text-xs text-slate-300 font-medium">Benar / Salah</div>
+              <div id="scorePart2" class="font-bold text-lpink mt-1">0 / 5</div>
+            </div>
+            <div class="p-3 rounded-xl bg-midnight-elevated border border-white/10">
+              <div id="labelPart3" class="text-xs text-slate-300 font-medium">Drag &amp; Drop</div>
+              <div id="scorePart3" class="font-bold text-pyellow mt-1">0 / 5</div>
+            </div>
+          </div>
+
+          <!-- Status Pengiriman ke Google Spreadsheet -->
+          <div id="sheetStatus" class="p-3.5 rounded-xl text-sm font-medium bg-midnight-elevated text-slate-200 border border-white/15">
+            Menyimpan hasil ke Spreadsheet...
+          </div>
+
+          <!-- Tombol Ulangi Mengerjakan -->
+          <div class="pt-2">
+            <button
+              type="button"
+              onclick="resetToLanding()"
+              class="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-accent hover:bg-accent-hover text-midnight font-extrabold shadow-lg transition-all"
+            >
+              Ulangi Mengerjakan
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Kartu Rekap Jawaban Lengkap -->
+      <div class="bg-midnight-card rounded-2xl border border-white/15 shadow-2xl p-5 sm:p-8 max-w-3xl mx-auto">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-white/10">
+          <div>
+            <h3 class="text-xl font-extrabold text-accent">Rekap Jawaban</h3>
+            <p class="text-sm text-slate-300 mt-0.5">Perbandingan jawabanmu dengan kunci jawaban yang tepat.</p>
+          </div>
+          <span id="recapSummaryBadge" class="px-3.5 py-1.5 rounded-full bg-accent-soft text-accent border border-accent-soft text-xs font-bold"></span>
+        </div>
+
+        <div id="recapContainer" class="mt-5 space-y-4"></div>
+
+        <div class="mt-8 pt-5 border-t border-white/10 text-center">
+          <button
+            type="button"
+            onclick="resetToLanding()"
+            class="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-accent hover:bg-accent-hover text-midnight font-extrabold shadow-lg transition-all"
+          >
+            Ulangi Mengerjakan
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal Konfirmasi Pengiriman (Pengganti confirm()) -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-midnight-card rounded-2xl max-w-md w-full p-6 shadow-2xl border border-white/20 fade-in">
+      <h3 class="text-lg font-bold text-accent">Selesaikan &amp; Kirim Jawaban?</h3>
+      <p id="confirmModalText" class="mt-2 text-slate-200 text-sm leading-relaxed"></p>
+      <div class="mt-6 flex items-center justify-end gap-3">
+        <button
+          type="button"
+          onclick="closeConfirmModal()"
+          class="px-4 py-2.5 rounded-xl border border-white/25 text-white font-semibold hover:bg-white/10 transition-all"
+        >
+          Periksa Lagi
+        </button>
+        <button
+          type="button"
+          onclick="finalizeQuiz()"
+          class="px-5 py-2.5 rounded-xl bg-accent text-midnight font-extrabold hover:bg-accent-hover transition-all"
+        >
+          Ya, Kirim Jawaban
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="text-center py-4 text-xs text-slate-400">
+    REMIDI PSAS Informatika Fase E &bull; Berpikir Komputasional, Struktur Data, Pengolahan Data &amp; Literasi Digital
+  </footer>
+
+  <script>
+    /**
+     * =========================================================================
+     * KONFIGURASI GOOGLE SPREADSHEET (GOOGLE APPS SCRIPT WEB APP)
+     * =========================================================================
+     * Tempelkan URL Web App dari Google Apps Script Anda di antara tanda kutip.
+     * Contoh: "https://script.google.com/macros/s/AKfycbx.../exec"
+     */
+    const SPREADSHEET_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzPW1MbKOP_4rjLWJvOarAyGvn_iLqlB7nplZ-YYPzxZSHlHouDTM7lwjSbaL_Fy_UF/exec";
+
+    /**
+     * =========================================================================
+     * BANK SOAL PAKET A (Nilai <60) - 25 SOAL
+     * - Soal 1-15  : Pilihan Ganda (acak tanpa huruf A-E)
+     * - Soal 16-20 : Benar / Salah
+     * - Soal 21-25 : Drag and Drop
+     * =========================================================================
+     */
+    const QUESTIONS_PACKAGE_A = [
+      // -------------------- I. PILIHAN GANDA (1 - 15) --------------------
+      {
+        id: 1, part: 1, type: 'pg', section: 'I. Pilihan Ganda',
+        instruction: 'Pilihlah satu jawaban yang paling tepat!',
+        question: 'Pilar berpikir komputasional yang memecah masalah besar menjadi bagian-bagian kecil disebut ....',
+        options: ['Abstraksi', 'Dekomposisi', 'Pengenalan pola', 'Algoritma', 'Evaluasi'],
+        answer: 'Dekomposisi'
+      },
+      {
+        id: 2, part: 1, type: 'pg', section: 'I. Pilihan Ganda',
+        instruction: 'Pilihlah satu jawaban yang paling tepat!',
+        question: 'Rangga menulis langkah membuat mi instan: (1) rebus air, (2) masukkan mi, (3) tiriskan, (4) beri bumbu. Langkah berurutan tersebut merupakan penerapan pilar ....',
+        options: ['Abstraksi', 'Dekomposisi', 'Pengenalan pola', 'Algoritma', 'Evaluasi'],
+        answer: 'Algoritma'
+      },
+      {
+        id: 3, part: 1, type: 'pg', section: 'I. Pilihan Ganda',
+        instruction: 'Pilihlah satu jawaban yang paling tepat!',
+        question: 'Memusatkan perhatian pada hal pokok dan mengabaikan detail yang tidak penting disebut ....',
+        options: ['Abstraksi', 'Dekomposisi', 'Pengenalan pola', 'Algoritma', 'Simulasi'],
+        answer: 'Abstraksi'
+      },
+      {
+        id: 4, part: 1, type: 'pg', section: 'I. Pilihan Ganda',
+        instruction: 'Pilihlah satu jawaban yang paling tepat!',
+        question: 'Diketahui P = {1, 2, 3, 4}. Pernyataan yang benar adalah ....',
+        options: ['5 ∈ P', '3 ∈ P', '2 ∉ P', '4 ∉ P', '1 ∉ P'],
+        answer: '3 ∈ P'
+      },
+      {
+        id: 5, part: 1, type: 'pg', section: 'I. Pilihan Ganda',
+        instruction: 'Pilihlah satu jawaban yang paling tepat!',
+        question: 'Diketahui K = {1, 2, 3} dan L = {3, 4, 5}. Hasil K ∪ L adalah ....',
+        options: ['{1, 2, 3, 4, 5}', '{3}', '{1, 2}', '{4, 5}', '{1, 2, 4, 5}'],
+        answer: '{1, 2, 3, 4, 5}'
+      },
+      {
+        id: 6, part: 1, type: 'pg', section: 'I. Pilihan Ganda',
+        instruction: 'Pilihlah satu jawaban yang paling tepat!',
+        question: 'Diketahui M = {2, 4, 6, 8} dan N = {6, 8, 10}. Hasil M ∩ N adalah ....',
+        options: ['{6, 8}', '{2, 4, 6}', '{2, 4, 6, 8, 10}', '{10}', '{2, 4, 8}'],
+        answer: '{6, 8}'
+      },
+      {
+        id: 7, part: 1, type: 'pg', section: 'I. Pilihan Ganda',
+        instruction: 'Pilihlah satu jawaban yang paling tepat!',
+        question: 'Struktur data yang bekerja dengan prinsip LIFO (Last In First Out) adalah ....',
+        options: ['Queue', 'Stack', 'Tree', 'Graph', 'Array'],
+        answer: 'Stack'
+      },
+      {
+        id: 8, part: 1, type: 'pg', section: 'I. Pilihan Ganda',
+        instruction: 'Pilihlah satu jawaban yang paling tepat!',
+        question: 'Antrean tiket bioskop, pembeli yang datang lebih dahulu dilayani lebih dahulu, merupakan contoh struktur data ....',
+        options: ['Stack', 'Tree', 'Queue', 'Graph', 'Array'],
+        answer: 'Queue'
+      },
+      {
+        id: 9, part: 1, type: 'pg', section: 'I. Pilihan Ganda',
+        instruction: 'Pilihlah satu jawaban yang paling tepat!',
+        question: 'Menampilkan hanya data siswa yang nilainya di atas 75 merupakan teknik pengolahan data ....',
+        options: ['Filtering', 'Sorting', 'Grouping', 'Visualization', 'Formatting'],
+        answer: 'Filtering'
+      },
+      {
+        id: 10, part: 1, type: 'pg', section: 'I. Pilihan Ganda',
+        instruction: 'Pilihlah satu jawaban yang paling tepat!',
+        question: 'Diagram yang paling tepat untuk menunjukkan bagian-bagian dari keseluruhan dalam bentuk persentase adalah ....',
+        options: ['Diagram garis', 'Diagram batang', 'Diagram lingkaran', 'Diagram alir', 'Diagram pencar'],
+        answer: 'Diagram lingkaran'
+      },
+      {
+        id: 11, part: 1, type: 'pg', section: 'I. Pilihan Ganda',
+        instruction: 'Pilihlah satu jawaban yang paling tepat!',
+        question: 'Kata kunci yang paling spesifik untuk mencari cara membuat nasi goreng adalah ....',
+        options: ['Makanan', 'Resep nasi goreng sederhana', 'Nasi', 'Resep', 'Masakan rumahan'],
+        answer: 'Resep nasi goreng sederhana'
+      },
+      {
+        id: 12, part: 1, type: 'pg', section: 'I. Pilihan Ganda',
+        instruction: 'Pilihlah satu jawaban yang paling tepat!',
+        question: 'Tanda kutip pada pencarian "cara belajar efektif" berfungsi untuk ....',
+        options: [
+          'Menghilangkan kata tertentu dari hasil',
+          'Mencari frasa sesuai urutan penulisan',
+          'Menampilkan hasil dengan kata serupa',
+          'Memperluas pencarian ke berbagai topik',
+          'Membatasi hasil pada situs tertentu'
+        ],
+        answer: 'Mencari frasa sesuai urutan penulisan'
+      },
+      {
+        id: 13, part: 1, type: 'pg', section: 'I. Pilihan Ganda',
+        instruction: 'Pilihlah satu jawaban yang paling tepat!',
+        question: 'Password yang paling kuat di antara pilihan berikut adalah ....',
+        options: ['budi2008', '12345678', 'Kb#7mP!92x', 'namaku', 'sekolah123'],
+        answer: 'Kb#7mP!92x'
+      },
+      {
+        id: 14, part: 1, type: 'pg', section: 'I. Pilihan Ganda',
+        instruction: 'Pilihlah satu jawaban yang paling tepat!',
+        question: 'Saat menerima kabar tanpa sumber yang jelas di grup, sikap yang tepat adalah ....',
+        options: [
+          'Langsung membagikan kabar tersebut',
+          'Membiarkan kabar tanpa mencari tahu',
+          'Memeriksa kebenaran melalui sumber lain',
+          'Meneruskan kabar kepada teman dekat',
+          'Menyimpan kabar untuk dibagikan nanti'
+        ],
+        answer: 'Memeriksa kebenaran melalui sumber lain'
+      },
+      {
+        id: 15, part: 1, type: 'pg', section: 'I. Pilihan Ganda',
+        instruction: 'Pilihlah satu jawaban yang paling tepat!',
+        question: 'Mengambil gambar milik orang lain dari internet dan mengakuinya sebagai karya sendiri disebut ....',
+        options: ['Plagiarisme', 'Diseminasi', 'Visualisasi', 'Abstraksi', 'Kolaborasi'],
+        answer: 'Plagiarisme'
+      },
+
+      // -------------------- II. BENAR / SALAH (16 - 20) --------------------
+      {
+        id: 16, part: 2, type: 'bs', section: 'II. Benar / Salah',
+        instruction: 'Tentukan apakah pernyataan berikut Benar atau Salah!',
+        question: 'Algoritma adalah langkah-langkah berurutan untuk menyelesaikan suatu masalah.',
+        answer: 'Benar'
+      },
+      {
+        id: 17, part: 2, type: 'bs', section: 'II. Benar / Salah',
+        instruction: 'Tentukan apakah pernyataan berikut Benar atau Salah!',
+        question: 'Pada stack, elemen yang pertama dimasukkan adalah elemen yang pertama dikeluarkan.',
+        answer: 'Salah'
+      },
+      {
+        id: 18, part: 2, type: 'bs', section: 'II. Benar / Salah',
+        instruction: 'Tentukan apakah pernyataan berikut Benar atau Salah!',
+        question: '{1, 2} ∪ {2, 3} = {1, 2}.',
+        answer: 'Salah'
+      },
+      {
+        id: 19, part: 2, type: 'bs', section: 'II. Benar / Salah',
+        instruction: 'Tentukan apakah pernyataan berikut Benar atau Salah!',
+        question: 'Diagram lingkaran paling cocok untuk menunjukkan perubahan suhu setiap hari selama satu bulan.',
+        answer: 'Salah'
+      },
+      {
+        id: 20, part: 2, type: 'bs', section: 'II. Benar / Salah',
+        instruction: 'Tentukan apakah pernyataan berikut Benar atau Salah!',
+        question: 'Membuka beberapa sumber lain untuk memeriksa suatu informasi membantu kita menilai kebenaran informasi tersebut.',
+        answer: 'Benar'
+      },
+
+      // -------------------- III. DRAG AND DROP (21 - 25) --------------------
+      {
+        id: 21, part: 3, type: 'dd', section: 'III. Drag and Drop',
+        instruction: 'Tarik satu kartu jawaban yang tepat ke kotak isian, atau ketuk kartu lalu ketuk kotak isian.',
+        title: 'Pilar Berpikir Komputasional',
+        template: 'Pilar berpikir komputasional yang digunakan untuk mencari kesamaan atau keteraturan dari beberapa kejadian disebut {0}.',
+        slotCount: 1,
+        cards: ['Dekomposisi', 'Pengenalan Pola', 'Abstraksi', 'Algoritma'],
+        answerText: 'Pengenalan Pola',
+        validate: (slots) => slots[0] === 'Pengenalan Pola'
+      },
+      {
+        id: 22, part: 3, type: 'dd', section: 'III. Drag and Drop',
+        instruction: 'Tarik satu kartu jawaban yang tepat ke kotak isian, atau ketuk kartu lalu ketuk kotak isian.',
+        title: 'Struktur Data Hierarki',
+        template: 'Struktur data berbentuk hierarki yang memiliki satu titik teratas dan disebut root adalah {0}.',
+        slotCount: 1,
+        cards: ['Tree', 'Stack', 'Queue', 'Graph'],
+        answerText: 'Tree',
+        validate: (slots) => slots[0] === 'Tree'
+      },
+      {
+        id: 23, part: 3, type: 'dd', section: 'III. Drag and Drop',
+        instruction: 'Tarik satu kartu jawaban yang tepat ke kotak isian, atau ketuk kartu lalu ketuk kotak isian.',
+        title: 'Pengelompokan Data',
+        template: 'Teknik pengolahan data untuk mengelompokkan data yang memiliki kategori sama disebut {0}.',
+        slotCount: 1,
+        cards: ['Filtering', 'Sorting', 'Grouping', 'Searching'],
+        answerText: 'Grouping',
+        validate: (slots) => slots[0] === 'Grouping'
+      },
+      {
+        id: 24, part: 3, type: 'dd', section: 'III. Drag and Drop',
+        instruction: 'Tarik satu kartu jawaban yang tepat ke kotak isian, atau ketuk kartu lalu ketuk kotak isian.',
+        title: 'Perlindungan Karya',
+        template: 'Hak yang melindungi karya seperti lagu, gambar, dan tulisan disebut {0}.',
+        slotCount: 1,
+        cards: ['Copyright', 'Password', 'Username', 'Lisensi Perangkat'],
+        answerText: 'Copyright',
+        validate: (slots) => slots[0] === 'Copyright'
+      },
+      {
+        id: 25, part: 3, type: 'dd', section: 'III. Drag and Drop',
+        instruction: 'Tarik satu kartu jawaban yang tepat ke kotak isian, atau ketuk kartu lalu ketuk kotak isian.',
+        title: 'Penyaringan Data',
+        template: 'Teknik pengolahan data untuk memilih dan menampilkan data yang memenuhi kriteria tertentu disebut {0}.',
+        slotCount: 1,
+        cards: ['Grouping', 'Filtering', 'Sorting', 'Visualisasi'],
+        answerText: 'Filtering',
+        validate: (slots) => slots[0] === 'Filtering'
+      }
+    ];
+
+    /**
+     * =========================================================================
+     * BANK SOAL PAKET B (Nilai <70) - 25 SOAL
+     * - Soal 1-19  : Pilihan Ganda (acak tanpa huruf A-E)
+     * - Soal 20    : Mengurutkan Langkah (Drag and Drop)
+     * - Soal 21-25 : Drag and Drop
+     * =========================================================================
+     */
+    const QUESTIONS_PACKAGE_B = [
+      // -------------------- I. PILIHAN GANDA (1 - 19) --------------------
+      {
+        id: 1, part: 1, type: 'pg', section: 'I. Pilihan Ganda',
+        instruction: 'Pilihlah satu jawaban yang paling tepat!',
+        question: 'Panitia pentas seni membagi pekerjaan menjadi seksi acara, konsumsi, dekorasi, dan dokumentasi. Kegiatan tersebut menerapkan pilar ....',
+        options: ['Dekomposisi', 'Abstraksi', 'Algoritma', 'Pengenalan pola', 'Evaluasi'],
+        answer: 'Dekomposisi'
+      },
+      {
+        id: 2, part: 1, type: 'pg', section: 'I. Pilihan Ganda',
+        instruction: 'Pilihlah satu jawaban yang paling tepat!',
+        question: 'Dimas membuat denah sekolah untuk tamu yang hanya memuat gerbang, aula, ruang kelas, dan toilet, tanpa menggambar pohon, warna cat, atau merek AC. Tindakan Dimas menerapkan pilar ....',
+        options: ['Dekomposisi', 'Abstraksi', 'Algoritma', 'Pengenalan pola', 'Evaluasi'],
+        answer: 'Abstraksi'
+      },
+      {
+        id: 3, part: 1, type: 'pg', section: 'I. Pilihan Ganda',
+        instruction: 'Pilihlah satu jawaban yang paling tepat!',
+        question: 'Pak Hendra mencatat bahwa jalan di depan sekolah selalu tergenang setelah hujan deras lebih dari dua jam. Pencatatan keteraturan tersebut menunjukkan pilar ....',
+        options: ['Algoritma', 'Abstraksi', 'Dekomposisi', 'Pengenalan pola', 'Evaluasi'],
+        answer: 'Pengenalan pola'
+      },
+      {
+        id: 4, part: 1, type: 'pg', section: 'I. Pilihan Ganda',
+        instruction: 'Pilihlah satu jawaban yang paling tepat!',
+        question: 'Diketahui C = {kucing, kelinci, anjing}. Pernyataan yang benar adalah ....',
+        options: ['hamster ∈ C', 'kelinci ∉ C', 'anjing ∈ C', 'kucing ∉ C', 'burung ∈ C'],
+        answer: 'anjing ∈ C'
+      },
+      {
+        id: 5, part: 1, type: 'pg', section: 'I. Pilihan Ganda',
+        instruction: 'Pilihlah satu jawaban yang paling tepat!',
+        question: 'Diketahui P = {1, 3, 5, 7} dan Q = {5, 7, 9}. Hasil P ∩ Q adalah ....',
+        options: ['{1, 3, 5}', '{5, 7}', '{5, 7, 9}', '{1, 3, 5, 7, 9}', '{9}'],
+        answer: '{5, 7}'
+      },
+      {
+        id: 6, part: 1, type: 'pg', section: 'I. Pilihan Ganda',
+        instruction: 'Pilihlah satu jawaban yang paling tepat!',
+        question: 'Diketahui S = {Senin, Selasa, Rabu, Kamis} dan T = {Rabu, Kamis, Jumat}. Hasil S − T adalah ....',
+        options: [
+          '{Rabu, Kamis}',
+          '{Jumat}',
+          '{Senin, Selasa}',
+          '{Senin, Selasa, Rabu, Kamis, Jumat}',
+          '{Senin, Selasa, Jumat}'
+        ],
+        answer: '{Senin, Selasa}'
+      },
+      {
+        id: 7, part: 1, type: 'pg', section: 'I. Pilihan Ganda',
+        instruction: 'Pilihlah satu jawaban yang paling tepat!',
+        question: 'Piring bersih di dapur kantin ditumpuk, dan piring yang diletakkan paling akhir akan diambil lebih dahulu. Struktur data yang sesuai adalah ....',
+        options: ['Stack', 'Queue', 'Tree', 'Graph', 'Array'],
+        answer: 'Stack'
+      },
+      {
+        id: 8, part: 1, type: 'pg', section: 'I. Pilihan Ganda',
+        instruction: 'Pilihlah satu jawaban yang paling tepat!',
+        question: 'Pesanan makanan online sebuah kedai dikerjakan sesuai urutan pesanan masuk. Struktur data yang sesuai adalah ....',
+        options: ['Tree', 'Queue', 'Graph', 'Stack', 'Array'],
+        answer: 'Queue'
+      },
+      {
+        id: 9, part: 1, type: 'pg', section: 'I. Pilihan Ganda',
+        instruction: 'Pilihlah satu jawaban yang paling tepat!',
+        question: 'Peta jaringan jalan antardesa menggambarkan desa sebagai titik dan jalan penghubung sebagai garis, tanpa tingkatan atasan–bawahan. Struktur data yang sesuai adalah ....',
+        options: ['Tree', 'Queue', 'Stack', 'Graph', 'Array'],
+        answer: 'Graph'
+      },
+      {
+        id: 10, part: 1, type: 'pg', section: 'I. Pilihan Ganda',
+        instruction: 'Pilihlah satu jawaban yang paling tepat!',
+        question: 'Pada struktur folder Dokumen → Tugas → Informatika → laporan.docx, berkas laporan.docx yang tidak memiliki turunan disebut ....',
+        options: ['Root', 'Parent', 'Leaf', 'Edge', 'Child'],
+        answer: 'Leaf'
+      },
+      {
+        id: 11, part: 1, type: 'pg', section: 'I. Pilihan Ganda',
+        instruction: 'Pilihlah satu jawaban yang paling tepat!',
+        question: 'Guru ingin menyusun daftar tinggi badan siswa dari yang tertinggi ke terendah. Teknik pengolahan data yang digunakan adalah ....',
+        options: ['Sorting (ascending)', 'Filtering', 'Grouping', 'Sorting (descending)', 'Visualization'],
+        answer: 'Sorting (descending)'
+      },
+      {
+        id: 12, part: 1, type: 'pg', section: 'I. Pilihan Ganda',
+        instruction: 'Pilihlah satu jawaban yang paling tepat!',
+        question: 'Diketahui jarak rumah siswa ke sekolah: Aldo 2 km, Bella 8 km, Citra 5 km, Dodi 12 km, dan Eka 3 km. Dengan teknik filtering jarak ≤ 5 km, siswa yang ditampilkan adalah ....',
+        options: [
+          'Aldo, Citra, dan Eka',
+          'Bella dan Dodi',
+          'Aldo dan Eka',
+          'Aldo, Bella, dan Citra',
+          'Citra, Dodi, dan Eka'
+        ],
+        answer: 'Aldo, Citra, dan Eka'
+      },
+      {
+        id: 13, part: 1, type: 'pg', section: 'I. Pilihan Ganda',
+        instruction: 'Pilihlah satu jawaban yang paling tepat!',
+        question: 'Toko ingin menunjukkan perubahan jumlah pengunjung setiap bulan selama satu tahun. Visualisasi yang paling tepat adalah ....',
+        options: ['Diagram lingkaran', 'Diagram garis', 'Peta konsep', 'Diagram alir', 'Diagram pohon'],
+        answer: 'Diagram garis'
+      },
+      {
+        id: 14, part: 1, type: 'pg', section: 'I. Pilihan Ganda',
+        instruction: 'Pilihlah satu jawaban yang paling tepat!',
+        question: 'Ciri sumber informasi yang kredibel adalah ....',
+        options: [
+          'Banyak dibagikan oleh pengguna',
+          'Penulis jelas dan sumber data dicantumkan',
+          'Judulnya menarik perhatian pembaca',
+          'Muncul pada urutan pertama pencarian',
+          'Memiliki banyak komentar positif'
+        ],
+        answer: 'Penulis jelas dan sumber data dicantumkan'
+      },
+      {
+        id: 15, part: 1, type: 'pg', section: 'I. Pilihan Ganda',
+        instruction: 'Pilihlah satu jawaban yang paling tepat!',
+        question: 'Untuk mencari jadwal KRL Yogyakarta–Solo hari ini, kata kunci yang paling efektif adalah ....',
+        options: [
+          'Informasi tentang kereta',
+          'KRL',
+          'Jadwal KRL Yogyakarta Solo',
+          'Transportasi',
+          'Kereta di Indonesia'
+        ],
+        answer: 'Jadwal KRL Yogyakarta Solo'
+      },
+      {
+        id: 16, part: 1, type: 'pg', section: 'I. Pilihan Ganda',
+        instruction: 'Pilihlah satu jawaban yang paling tepat!',
+        question: 'Fandi ingin mencari informasi tentang hewan jaguar dan tidak ingin hasil tentang mobil. Cara pencariannya adalah ....',
+        options: ['jaguar +mobil', 'jaguar -mobil', 'jaguar mobil', '"jaguar mobil"', 'jaguar OR mobil'],
+        answer: 'jaguar -mobil'
+      },
+      {
+        id: 17, part: 1, type: 'pg', section: 'I. Pilihan Ganda',
+        instruction: 'Pilihlah satu jawaban yang paling tepat!',
+        question: 'Kamu menerima SMS: "Selamat, Anda menang undian! Klik tautan ini untuk klaim." Tindakan yang aman adalah ....',
+        options: [
+          'Mengeklik tautan dan mengisi data diri',
+          'Membalas SMS untuk menanyakan hadiah',
+          'Mengabaikan, menghapus, atau melaporkan pesan',
+          'Meneruskan pesan kepada teman dekat',
+          'Membuka tautan melalui perangkat lain'
+        ],
+        answer: 'Mengabaikan, menghapus, atau melaporkan pesan'
+      },
+      {
+        id: 18, part: 1, type: 'pg', section: 'I. Pilihan Ganda',
+        instruction: 'Pilihlah satu jawaban yang paling tepat!',
+        question: 'Sebelum mengunggah foto temannya ke media sosial, Salsa sebaiknya ....',
+        options: [
+          'Meminta izin kepada temannya terlebih dahulu',
+          'Langsung mengunggah foto tersebut',
+          'Meminta izin setelah temannya merasa keberatan',
+          'Menambahkan keterangan lucu pada foto',
+          'Membagikan foto hanya kepada teman dekat'
+        ],
+        answer: 'Meminta izin kepada temannya terlebih dahulu'
+      },
+      {
+        id: 19, part: 1, type: 'pg', section: 'I. Pilihan Ganda',
+        instruction: 'Pilihlah satu jawaban yang paling tepat!',
+        question: 'Cara mengutip isi buku dalam makalah yang benar adalah ....',
+        options: [
+          'Menyalin isi buku tanpa mencantumkan sumber',
+          'Menulis dengan kalimat sendiri dan mencantumkan sumber',
+          'Menghapus nama penulis dari daftar referensi',
+          'Mengganti beberapa kata tanpa menyebutkan sumber',
+          'Menggunakan isi buku tanpa memperhatikan hak cipta'
+        ],
+        answer: 'Menulis dengan kalimat sendiri dan mencantumkan sumber'
+      },
+
+      // -------------------- II. MENGURUTKAN LANGKAH (20) --------------------
+      {
+        id: 20, part: 2, type: 'dd', ddStyle: 'table',
+        section: 'II. Mengurutkan Langkah',
+        instruction: 'Susun kartu langkah berikut dari langkah pertama sampai terakhir dengan menyeret atau mengetuk kartu ke kotak urutan yang sesuai!',
+        title: 'Urutan Langkah Menarik Uang di ATM',
+        intro: 'Urutan langkah menarik uang di ATM yang paling logis adalah dengan menyusun kartu berikut dari langkah pertama sampai terakhir:',
+        headers: ['Urutan', 'Langkah'],
+        rows: [
+          { label: 'Urutan Pertama', slotIndex: 0 },
+          { label: 'Urutan Kedua', slotIndex: 1 },
+          { label: 'Urutan Ketiga', slotIndex: 2 },
+          { label: 'Urutan Keempat', slotIndex: 3 }
+        ],
+        slotCount: 4,
+        cards: [
+          'Memilih nominal uang yang akan diambil.',
+          'Mengambil uang yang keluar dari mesin ATM.',
+          'Memasukkan kartu ATM ke dalam mesin.',
+          'Memasukkan PIN ATM.'
+        ],
+        answerText: '1. Memasukkan kartu ATM ke dalam mesin. -> 2. Memasukkan PIN ATM. -> 3. Memilih nominal uang yang akan diambil. -> 4. Mengambil uang yang keluar dari mesin ATM.',
+        validate: (slots) => (
+          slots[0] === 'Memasukkan kartu ATM ke dalam mesin.' &&
+          slots[1] === 'Memasukkan PIN ATM.' &&
+          slots[2] === 'Memilih nominal uang yang akan diambil.' &&
+          slots[3] === 'Mengambil uang yang keluar dari mesin ATM.'
+        )
+      },
+
+      // -------------------- III. DRAG AND DROP (21 - 25) --------------------
+      {
+        id: 21, part: 3, type: 'dd', section: 'III. Drag and Drop',
+        instruction: 'Tarik satu kartu jawaban yang tepat ke kotak isian, atau ketuk kartu lalu ketuk kotak isian.',
+        title: 'Simpul Utama Tree',
+        template: 'Bagian paling atas dalam struktur data Tree yang menjadi titik awal hierarki disebut {0}.',
+        slotCount: 1,
+        cards: ['Root', 'Parent', 'Child', 'Leaf'],
+        answerText: 'Root',
+        validate: (slots) => slots[0] === 'Root'
+      },
+      {
+        id: 22, part: 3, type: 'dd', section: 'III. Drag and Drop',
+        instruction: 'Tarik satu kartu jawaban yang tepat ke kotak isian, atau ketuk kartu lalu ketuk kotak isian.',
+        title: 'Simpul Induk Tree',
+        template: 'Simpul dalam struktur Tree yang memiliki satu atau lebih simpul turunan disebut {0}.',
+        slotCount: 1,
+        cards: ['Root', 'Parent', 'Child', 'Leaf'],
+        answerText: 'Parent',
+        validate: (slots) => slots[0] === 'Parent'
+      },
+      {
+        id: 23, part: 3, type: 'dd', section: 'III. Drag and Drop',
+        instruction: 'Tarik satu kartu jawaban yang tepat ke kotak isian, atau ketuk kartu lalu ketuk kotak isian.',
+        title: 'Simpul Turunan Tree',
+        template: 'Simpul dalam struktur Tree yang berada di bawah simpul lain dan menjadi turunannya disebut {0}.',
+        slotCount: 1,
+        cards: ['Root', 'Parent', 'Child', 'Leaf'],
+        answerText: 'Child',
+        validate: (slots) => slots[0] === 'Child'
+      },
+      {
+        id: 24, part: 3, type: 'dd', section: 'III. Drag and Drop',
+        instruction: 'Tarik satu kartu jawaban yang tepat ke kotak isian, atau ketuk kartu lalu ketuk kotak isian.',
+        title: 'Teknik Pengurutan Data',
+        template: 'Teknik pengolahan data untuk mengurutkan data berdasarkan aturan tertentu disebut {0}.',
+        slotCount: 1,
+        cards: ['Filtering', 'Grouping', 'Sorting', 'Searching'],
+        answerText: 'Sorting',
+        validate: (slots) => slots[0] === 'Sorting'
+      },
+      {
+        id: 25, part: 3, type: 'dd', section: 'III. Drag and Drop',
+        instruction: 'Tarik satu kartu jawaban yang tepat ke kotak isian, atau ketuk kartu lalu ketuk kotak isian.',
+        title: 'Urutan Menurun',
+        template: 'Urutan data dari nilai terbesar menuju nilai terkecil disebut {0}.',
+        slotCount: 1,
+        cards: ['Ascending', 'Descending', 'Random', 'Grouping'],
+        answerText: 'Descending',
+        validate: (slots) => slots[0] === 'Descending'
+      }
+    ];
+
+    /**
+     * =========================================================================
+     * BANK SOAL PAKET C (Nilai <80) - 21 SOAL
+     * - Soal 1-12  : Pilihan Ganda (acak tanpa huruf A-E)
+     * - Soal 13-16 : Pilihan Ganda Kompleks (pilih 3 jawaban yang benar)
+     * - Soal 17-21 : Drag and Drop
+     * =========================================================================
+     */
+    const QUESTIONS_PACKAGE_C = [
+      // -------------------- I. PILIHAN GANDA (1 - 12) --------------------
+      {
+        id: 1, part: 1, type: 'pg', section: 'I. Pilihan Ganda',
+        instruction: 'Pilihlah satu jawaban yang paling tepat!',
+        question: 'Wali kelas membagi tugas lomba kebersihan menjadi kelompok merapikan meja, menyapu, mengepel, dan menata buku. Setelah itu ia menyusun urutan kerja: menyapu dahulu, lalu mengepel, terakhir menata meja. Pilar berpikir komputasional yang diterapkan secara berurutan adalah ....',
+        options: [
+          'Dekomposisi, lalu algoritma',
+          'Abstraksi, lalu algoritma',
+          'Pengenalan pola, lalu dekomposisi',
+          'Algoritma, lalu abstraksi',
+          'Dekomposisi, lalu pengenalan pola'
+        ],
+        answer: 'Dekomposisi, lalu algoritma'
+      },
+      {
+        id: 2, part: 1, type: 'pg', section: 'I. Pilihan Ganda',
+        instruction: 'Pilihlah satu jawaban yang paling tepat!',
+        question: 'Pengelola kantin mengamati penjualan selama empat minggu: stok gorengan selalu habis sebelum pukul 10.00 pada hari Jumat, sedangkan pada hari lain masih tersisa. Keputusan yang paling tepat berdasarkan pola tersebut adalah ....',
+        options: [
+          'Menambah stok setiap hari dengan jumlah sama',
+          'Mengurangi stok pada hari Jumat',
+          'Menghentikan penjualan gorengan',
+          'Menambah stok khusus hari Jumat',
+          'Menunggu data lebih lama sebelum bertindak'
+        ],
+        answer: 'Menambah stok khusus hari Jumat'
+      },
+      {
+        id: 3, part: 1, type: 'pg', section: 'I. Pilihan Ganda',
+        instruction: 'Pilihlah satu jawaban yang paling tepat!',
+        question: 'Survei minat: A = siswa yang suka membaca {Alya, Bagas, Citra, Dewi, Eko} dan B = siswa yang suka menggambar {Citra, Eko, Fajar, Gita}. Banyak siswa yang hanya suka membaca (A − B) adalah ....',
+        options: ['4', '5', '3', '2', '7'],
+        answer: '3'
+      },
+      {
+        id: 4, part: 1, type: 'pg', section: 'I. Pilihan Ganda',
+        instruction: 'Pilihlah satu jawaban yang paling tepat!',
+        question: 'Berdasarkan himpunan A = {Alya, Bagas, Citra, Dewi, Eko} dan B = {Citra, Eko, Fajar, Gita}, pernyataan yang benar adalah ....',
+        options: [
+          'n(A ∩ B) = 3',
+          'n(A ∪ B) = 9',
+          'A − B = {Fajar, Gita}',
+          'B − A = {Alya, Bagas, Dewi}',
+          'A ∩ B = {Citra, Eko}'
+        ],
+        answer: 'A ∩ B = {Citra, Eko}'
+      },
+      {
+        id: 5, part: 1, type: 'pg', section: 'I. Pilihan Ganda',
+        instruction: 'Pilihlah satu jawaban yang paling tepat!',
+        question: 'Antrean pemutar musik memainkan lagu sesuai urutan penambahan. Antrean berisi Lagu1, Lagu2, Lagu3 (Lagu1 paling awal masuk). Lagu4 ditambahkan, lalu Lagu1 selesai diputar dan keluar dari antrean. Lagu yang berada di posisi depan sekarang adalah ....',
+        options: ['Lagu1', 'Lagu2', 'Lagu3', 'Lagu4', 'Tidak ada'],
+        answer: 'Lagu2'
+      },
+      {
+        id: 6, part: 1, type: 'pg', section: 'I. Pilihan Ganda',
+        instruction: 'Pilihlah satu jawaban yang paling tepat!',
+        question: 'Sebuah peramban membuka halaman berurutan: Beranda, Berita, Olahraga, Profil. Jika tombol Kembali ditekan dua kali, halaman yang tampil adalah ....',
+        options: ['Beranda', 'Olahraga', 'Profil', 'Halaman kosong', 'Berita'],
+        answer: 'Berita'
+      },
+      {
+        id: 7, part: 1, type: 'pg', section: 'I. Pilihan Ganda',
+        instruction: 'Pilihlah satu jawaban yang paling tepat!',
+        question: 'Jaringan Wi-Fi sekolah digambarkan sebagai graph dengan titik Router (R), Lab (L), Perpustakaan (P), Kantin (K), dan Aula (A). Garis penghubungnya: R–L, R–P, P–K, L–A, dan A–K. Jalur dari R ke K yang valid tanpa melewati P adalah ....',
+        options: ['R → L → K', 'R → A → K', 'R → P → K', 'R → L → A → K', 'R → L → P → K'],
+        answer: 'R → L → A → K'
+      },
+      {
+        id: 8, part: 1, type: 'pg', section: 'I. Pilihan Ganda',
+        instruction: 'Pilihlah satu jawaban yang paling tepat!',
+        question: 'Struktur folder: Sekolah (paling atas) memiliki Kelas X dan Kelas XI; Kelas X memiliki X-A dan X-B; Kelas XI memiliki XI-A. Pernyataan yang benar adalah ....',
+        options: [
+          'X-A dan X-B adalah child dari Kelas X',
+          'Kelas X adalah leaf',
+          'XI-A adalah parent dari Kelas XI',
+          'Sekolah adalah leaf',
+          'Kelas XI memiliki dua child'
+        ],
+        answer: 'X-A dan X-B adalah child dari Kelas X'
+      },
+      {
+        id: 9, part: 1, type: 'pg', section: 'I. Pilihan Ganda',
+        instruction: 'Pilihlah satu jawaban yang paling tepat!',
+        question: 'Data seleksi beasiswa: Raka (nilai 82, kehadiran 90%), Sinta (76, 95%), Tono (90, 70%), Umar (88, 85%), Vina (79, 92%). Kriteria lolos: nilai ≥ 80 dan kehadiran ≥ 85%. Dengan teknik filtering, siswa yang lolos adalah ....',
+        options: [
+          'Raka dan Tono',
+          'Raka dan Umar',
+          'Umar dan Vina',
+          'Raka, Umar, dan Vina',
+          'Sinta dan Vina'
+        ],
+        answer: 'Raka dan Umar'
+      },
+      {
+        id: 10, part: 1, type: 'pg', section: 'I. Pilihan Ganda',
+        instruction: 'Pilihlah satu jawaban yang paling tepat!',
+        question: 'Perpustakaan ingin menyusun laporan dengan memisahkan siswa menurut kelas, lalu dalam setiap kelas mengurutkan nama dari A ke Z. Teknik pengolahan data yang diterapkan secara berurutan adalah ....',
+        options: [
+          'Sorting, lalu grouping',
+          'Filtering, lalu sorting',
+          'Grouping, lalu sorting (ascending)',
+          'Grouping, lalu sorting (descending)',
+          'Calculation, lalu visualization'
+        ],
+        answer: 'Grouping, lalu sorting (ascending)'
+      },
+      {
+        id: 11, part: 1, type: 'pg', section: 'I. Pilihan Ganda',
+        instruction: 'Pilihlah satu jawaban yang paling tepat!',
+        question: 'Jumlah sampah (kg) selama sepekan: Senin 12, Selasa 15, Rabu 9, Kamis 20, Jumat 14. Visualisasi yang tepat untuk membandingkan antarhari beserta kesimpulannya adalah ....',
+        options: [
+          'Diagram lingkaran; sampah terbanyak pada hari Senin',
+          'Diagram garis; sampah terbanyak pada hari Selasa',
+          'Diagram batang; sampah paling sedikit pada hari Jumat',
+          'Diagram batang; sampah terbanyak pada hari Kamis (20 kg)',
+          'Diagram alir; sampah terbanyak pada hari Kamis'
+        ],
+        answer: 'Diagram batang; sampah terbanyak pada hari Kamis (20 kg)'
+      },
+      {
+        id: 12, part: 1, type: 'pg', section: 'I. Pilihan Ganda',
+        instruction: 'Pilihlah satu jawaban yang paling tepat!',
+        question: 'Tiara menemukan artikel "Minum air es setelah makan menyebabkan penyakit berbahaya" tanpa nama penulis. Langkah paling tepat sebelum mempercayainya adalah ....',
+        options: [
+          'Mencari klaim yang sama di situs kesehatan resmi dan sumber lain',
+          'Melihat jumlah komentar',
+          'Membaca ulang artikel dengan teliti',
+          'Bertanya pada kolom komentar',
+          'Membagikannya agar teman memberi pendapat'
+        ],
+        answer: 'Mencari klaim yang sama di situs kesehatan resmi dan sumber lain'
+      },
+
+      // -------------------- II. PILIHAN GANDA KOMPLEKS (13 - 16) --------------------
+      {
+        id: 13, part: 2, type: 'pgk', minSelect: 3,
+        section: 'II. Pilihan Ganda Kompleks',
+        instruction: 'Pilihlah tiga jawaban yang benar dari pernyataan-pernyataan berikut!',
+        question: 'Pilih semua ciri email phishing:',
+        options: [
+          'Alamat pengirim tidak sesuai dengan domain resmi',
+          'Bernada mendesak dan mengancam, misalnya "segera atau akun diblokir"',
+          'Meminta data pribadi atau password melalui tautan',
+          'Menyebut transaksi yang memang baru kamu lakukan, tanpa tautan mencurigakan',
+          'Ditutup dengan salam yang sopan'
+        ],
+        answers: [
+          'Alamat pengirim tidak sesuai dengan domain resmi',
+          'Bernada mendesak dan mengancam, misalnya "segera atau akun diblokir"',
+          'Meminta data pribadi atau password melalui tautan'
+        ]
+      },
+      {
+        id: 14, part: 2, type: 'pgk', minSelect: 3,
+        section: 'II. Pilihan Ganda Kompleks',
+        instruction: 'Pilihlah tiga jawaban yang benar dari pernyataan-pernyataan berikut!',
+        question: 'Nadia memakai gambar berlisensi Creative Commons BY (Attribution) untuk poster. Pilih semua tindakan yang benar:',
+        options: [
+          'Mencantumkan nama pembuat gambar',
+          'Tidak mencantumkan nama karena gambarnya gratis',
+          'Menggunakan gambar sesuai ketentuan lisensi',
+          'Mengaku gambar tersebut karya sendiri',
+          'Membaca ketentuan lisensi sebelum menggunakan'
+        ],
+        answers: [
+          'Mencantumkan nama pembuat gambar',
+          'Menggunakan gambar sesuai ketentuan lisensi',
+          'Membaca ketentuan lisensi sebelum menggunakan'
+        ]
+      },
+      {
+        id: 15, part: 2, type: 'pgk', minSelect: 3,
+        section: 'II. Pilihan Ganda Kompleks',
+        instruction: 'Pilihlah tiga jawaban yang benar dari pernyataan-pernyataan berikut!',
+        question: 'Diketahui P = {1, 2, 3, 4, 5, 6} dan Q = {2, 4, 6, 8}. Pilih semua pernyataan yang benar:',
+        options: [
+          'Q − P = {8}',
+          'n(P ∩ Q) = 4',
+          'P ∪ Q memiliki 7 anggota',
+          'P − Q = {1, 3, 5}',
+          'P ∩ Q = {2, 4, 6, 8}'
+        ],
+        answers: [
+          'Q − P = {8}',
+          'P ∪ Q memiliki 7 anggota',
+          'P − Q = {1, 3, 5}'
+        ]
+      },
+      {
+        id: 16, part: 2, type: 'pgk', minSelect: 3,
+        section: 'II. Pilihan Ganda Kompleks',
+        instruction: 'Pilihlah tiga jawaban yang benar dari pernyataan-pernyataan berikut!',
+        question: 'Jumlah peminat ekstrakurikuler (total 100 siswa): Pramuka 40, Basket 25, Paskibra 20, Seni 15. Pilih semua pernyataan yang benar:',
+        options: [
+          'Seni adalah ekstrakurikuler dengan peminat terbanyak',
+          'Pramuka diminati 40% dari seluruh siswa',
+          'Basket dan Paskibra bersama-sama diminati 45 siswa',
+          'Total peminat berjumlah 90 siswa',
+          'Diagram lingkaran cocok untuk menunjukkan proporsi peminat'
+        ],
+        answers: [
+          'Pramuka diminati 40% dari seluruh siswa',
+          'Basket dan Paskibra bersama-sama diminati 45 siswa',
+          'Diagram lingkaran cocok untuk menunjukkan proporsi peminat'
+        ]
+      },
+
+      // -------------------- III. DRAG AND DROP (17 - 21) --------------------
+      {
+        id: 17, part: 3, type: 'dd', ddStyle: 'lines',
+        section: 'III. Drag and Drop',
+        instruction: 'Tarik kartu jawaban yang tepat ke kotak isian, atau ketuk kartu lalu ketuk kotak isian.',
+        title: 'Penerapan Dekomposisi dan Abstraksi',
+        intro: 'Kelas X-E menyelenggarakan bazar kewirausahaan dan kamu menjadi ketua panitia. Lengkapi penerapan berpikir komputasional berikut!',
+        lines: [
+          'a. Penerapan dekomposisi dilakukan dengan membagi pekerjaan bazar menjadi beberapa bagian, yaitu: {0}, {1}, dan {2}.',
+          'b. Dalam menerapkan abstraksi, dua informasi penting yang perlu diperhatikan adalah: {3} dan {4}.',
+          'c. Informasi yang dapat diabaikan karena tidak berhubungan langsung dengan persiapan bazar adalah: {5}.'
+        ],
+        slotCount: 6,
+        cards: [
+          'Seksi acara',
+          'Seksi konsumsi',
+          'Seksi dekorasi',
+          'Jumlah peserta',
+          'Anggaran kegiatan',
+          'Warna sepatu panitia',
+          'Merek kendaraan panitia',
+          'Warna kesukaan peserta'
+        ],
+        answerText: 'Dekomposisi: Seksi acara, Seksi konsumsi, Seksi dekorasi | Abstraksi penting: Jumlah peserta, Anggaran kegiatan | Diabaikan: Warna sepatu panitia / Merek kendaraan panitia / Warna kesukaan peserta',
+        validate: (slots) => {
+          const dekom = ['Seksi acara', 'Seksi konsumsi', 'Seksi dekorasi'];
+          const penting = ['Jumlah peserta', 'Anggaran kegiatan'];
+          const diabaikan = ['Warna sepatu panitia', 'Merek kendaraan panitia', 'Warna kesukaan peserta'];
+          const sDekom = slots.slice(0, 3);
+          const sPenting = slots.slice(3, 5);
+          return (
+            dekom.every((x) => sDekom.includes(x)) &&
+            penting.every((x) => sPenting.includes(x)) &&
+            diabaikan.includes(slots[5])
+          );
+        }
+      },
+      {
+        id: 18, part: 3, type: 'dd', ddStyle: 'lines',
+        section: 'III. Drag and Drop',
+        instruction: 'Tarik kartu jawaban yang tepat ke kotak isian, atau ketuk kartu lalu ketuk kotak isian.',
+        title: 'Struktur Data Stack',
+        intro: 'Buku di rak kelas ditumpuk dari bawah ke atas: Matematika, Fisika, dan Kimia. Kemudian buku Biologi diletakkan di atas tumpukan, lalu dua buku diambil dari tumpukan. Lengkapi pernyataan berikut!',
+        lines: [
+          'a. Struktur data yang menggambarkan tumpukan tersebut adalah: {0}.',
+          'b. Prinsip kerja struktur data tersebut adalah: {1}.',
+          'c. Dua buku yang diambil secara berurutan adalah: {2} dan {3}.',
+          'd. Buku yang berada di posisi paling atas setelah pengambilan adalah: {4}.'
+        ],
+        slotCount: 5,
+        cards: [
+          'Stack',
+          'Queue',
+          'LIFO (Last In First Out)',
+          'FIFO (First In First Out)',
+          'Biologi',
+          'Kimia',
+          'Fisika',
+          'Matematika'
+        ],
+        answerText: 'Stack | LIFO (Last In First Out) | Biologi & Kimia | Fisika',
+        validate: (slots) => (
+          slots[0] === 'Stack' &&
+          slots[1] === 'LIFO (Last In First Out)' &&
+          slots[2] === 'Biologi' &&
+          slots[3] === 'Kimia' &&
+          slots[4] === 'Fisika'
+        )
+      },
+      {
+        id: 19, part: 3, type: 'dd', ddStyle: 'lines',
+        section: 'III. Drag and Drop',
+        instruction: 'Tarik kartu jawaban yang tepat ke kotak isian, atau ketuk kartu lalu ketuk kotak isian.',
+        title: 'Pengolahan dan Visualisasi Data',
+        intro: 'Perhatikan data jumlah buku yang dibaca siswa dalam sebulan berikut, lalu lengkapi hasil pengolahan datanya!',
+        dataTable: {
+          headers: ['Siswa', 'Jumlah Buku'],
+          rows: [
+            ['Ali', '12'],
+            ['Bima', '7'],
+            ['Cici', '15'],
+            ['Dedi', '7'],
+            ['Eka', '10']
+          ]
+        },
+        lines: [
+          'a. Urutan siswa dari jumlah buku terbanyak ke tersedikit adalah: {0}.',
+          'b. Hasil filtering untuk siswa yang membaca sedikitnya 10 buku adalah: {1}.',
+          'c. Diagram yang tepat untuk membandingkan jumlah buku antarsiswa adalah: {2}.',
+          'd. Alasan pemilihan diagram tersebut adalah: {3}.'
+        ],
+        slotCount: 4,
+        cards: [
+          'Cici, Ali, Eka, Bima, Dedi',
+          'Ali, Cici, dan Eka',
+          'Diagram batang',
+          'Memudahkan perbandingan jumlah antarsiswa',
+          'Bima, Dedi, Eka, Ali, Cici',
+          'Diagram lingkaran',
+          'Menunjukkan perubahan data dari waktu ke waktu',
+          'Diagram garis'
+        ],
+        answerText: 'Cici, Ali, Eka, Bima, Dedi | Ali, Cici, dan Eka | Diagram batang | Memudahkan perbandingan jumlah antarsiswa',
+        validate: (slots) => (
+          slots[0] === 'Cici, Ali, Eka, Bima, Dedi' &&
+          slots[1] === 'Ali, Cici, dan Eka' &&
+          slots[2] === 'Diagram batang' &&
+          slots[3] === 'Memudahkan perbandingan jumlah antarsiswa'
+        )
+      },
+      {
+        id: 20, part: 3, type: 'dd', ddStyle: 'lines',
+        section: 'III. Drag and Drop',
+        instruction: 'Tarik kartu jawaban yang tepat ke kotak isian, atau ketuk kartu lalu ketuk kotak isian.',
+        title: 'Verifikasi Informasi',
+        intro: 'Sebuah pesan berantai menyatakan bahwa SPP seluruh siswa akan digratiskan jika pesan dikirim ke 10 grup. Lengkapi langkah verifikasi berikut!',
+        lines: [
+          'a. Memeriksa informasi melalui: {0}.',
+          'b. Mengonfirmasi kebenaran informasi kepada: {1}.'
+        ],
+        slotCount: 2,
+        cards: [
+          'Sumber resmi sekolah',
+          'Pihak sekolah atau bagian tata usaha',
+          'Pesan berantai dari grup lain',
+          'Tautan formulir yang tidak dikenal',
+          'Komentar pengguna media sosial'
+        ],
+        answerText: 'Sumber resmi sekolah | Pihak sekolah atau bagian tata usaha',
+        validate: (slots) => (
+          slots[0] === 'Sumber resmi sekolah' &&
+          slots[1] === 'Pihak sekolah atau bagian tata usaha'
+        )
+      },
+      {
+        id: 21, part: 3, type: 'dd', ddStyle: 'lines',
+        section: 'III. Drag and Drop',
+        instruction: 'Tarik kartu jawaban yang tepat ke kotak isian, atau ketuk kartu lalu ketuk kotak isian.',
+        title: 'Keamanan dan Etika Digital',
+        intro: 'Pesan berantai tersebut disertai tautan formulir yang meminta nomor kartu keluarga dan nomor rekening. Lengkapi analisis berikut!',
+        lines: [
+          'a. Risiko keamanan jika mengisi formulir tersebut adalah: {0}.',
+          'b. Tindakan yang tepat terhadap pesan tersebut adalah: {1}.',
+          'c. Tindakan yang sebaiknya dihindari adalah: {2}.'
+        ],
+        slotCount: 3,
+        cards: [
+          'Pencurian atau penyalahgunaan data pribadi',
+          'Mengabaikan dan melaporkan pesan mencurigakan',
+          'Tidak meneruskan pesan yang belum terverifikasi',
+          'Mengisi formulir dengan data sebenarnya',
+          'Menyebarkan pesan ke grup lain',
+          'Mengeklik tautan untuk mencoba',
+          'Memastikan informasi melalui pihak sekolah'
+        ],
+        answerText: 'Pencurian atau penyalahgunaan data pribadi | Mengabaikan dan melaporkan pesan mencurigakan | Mengisi formulir / Menyebarkan pesan / Mengeklik tautan',
+        validate: (slots) => {
+          const tepat = [
+            'Mengabaikan dan melaporkan pesan mencurigakan',
+            'Tidak meneruskan pesan yang belum terverifikasi',
+            'Memastikan informasi melalui pihak sekolah'
+          ];
+          const dihindari = [
+            'Mengisi formulir dengan data sebenarnya',
+            'Menyebarkan pesan ke grup lain',
+            'Mengeklik tautan untuk mencoba'
+          ];
+          return (
+            slots[0] === 'Pencurian atau penyalahgunaan data pribadi' &&
+            tepat.includes(slots[1]) &&
+            dihindari.includes(slots[2])
+          );
+        }
+      }
+    ];
+
+    /**
+     * Metadata label untuk masing-masing paket (A, B, C)
+     */
+    const PACKAGE_META = {
+      A: {
+        label: 'Paket A (Nilai <60)',
+        bank: QUESTIONS_PACKAGE_A,
+        partLabels: ['Pilihan Ganda', 'Benar / Salah', 'Drag & Drop'],
+        partTotals: [15, 5, 5]
+      },
+      B: {
+        label: 'Paket B (Nilai <70)',
+        bank: QUESTIONS_PACKAGE_B,
+        partLabels: ['Pilihan Ganda', 'Mengurutkan', 'Drag & Drop'],
+        partTotals: [19, 1, 5]
+      },
+      C: {
+        label: 'Paket C (Nilai <80)',
+        bank: QUESTIONS_PACKAGE_C,
+        partLabels: ['Pilihan Ganda', 'PG Kompleks', 'Drag & Drop'],
+        partTotals: [12, 4, 5]
+      }
+    };
+
+    /**
+     * =========================================================================
+     * STATE APLIKASI
+     * =========================================================================
+     */
+    let studentName = '';
+    let selectedPackage = 'A'; // 'A', 'B', atau 'C'
+    let questions = [];
+    let currentIndex = 0;
+    let userAnswers = {};
+    let selectedCardText = null;
+    let bgmEnabled = true; // Status default: musik menyala (ON) sejak halaman dibuka
+
+    /**
+     * Mengacak urutan elemen array (algoritma Fisher-Yates)
+     */
+    function shuffleArray(array) {
+      const copy = [...array];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    /**
+     * =========================================================================
+     * KONTROL AUDIO LATAR (bgm.mp3) - DEFAULT MENYALA
+     * =========================================================================
+     */
+    function updateBgmUI() {
+      const icon = document.getElementById('bgmIcon');
+      const label = document.getElementById('bgmLabel');
+      if (bgmEnabled) {
+        icon.textContent = '🔊';
+        label.textContent = 'Musik: Nyala';
+      } else {
+        icon.textContent = '🔇';
+        label.textContent = 'Musik: Mati';
+      }
+    }
+
+    function playBGM() {
+      const audio = document.getElementById('bgmAudio');
+      if (!audio || !bgmEnabled) return;
+      audio.muted = false;
+      audio.volume = 0.35;
+      const playPromise = audio.play();
+      if (playPromise !== undefined) {
+        playPromise
+          .then(() => {
+            removeAudioUnlockListeners();
+            updateBgmUI();
+          })
+          .catch(() => {
+            updateBgmUI();
+          });
+      }
+    }
+
+    function toggleBGM() {
+      const audio = document.getElementById('bgmAudio');
+      if (!audio) return;
+
+      if (bgmEnabled) {
+        bgmEnabled = false;
+        audio.pause();
+        removeAudioUnlockListeners();
+        updateBgmUI();
+      } else {
+        bgmEnabled = true;
+        updateBgmUI();
+        playBGM();
+      }
+    }
+
+    function unlockAudioOnFirstGesture(event) {
+      if (event && event.target && event.target.closest && event.target.closest('#bgmToggleBtn')) {
+        return;
+      }
+      if (!bgmEnabled) {
+        removeAudioUnlockListeners();
+        return;
+      }
+      const audio = document.getElementById('bgmAudio');
+      if (audio && audio.paused) {
+        playBGM();
+      } else {
+        removeAudioUnlockListeners();
+      }
+    }
+
+    function removeAudioUnlockListeners() {
+      window.removeEventListener('pointerdown', unlockAudioOnFirstGesture, true);
+      window.removeEventListener('touchstart', unlockAudioOnFirstGesture, true);
+      window.removeEventListener('mousedown', unlockAudioOnFirstGesture, true);
+      window.removeEventListener('keydown', unlockAudioOnFirstGesture, true);
+      window.removeEventListener('click', unlockAudioOnFirstGesture, true);
+    }
+
+    function initDefaultBGM() {
+      const audio = document.getElementById('bgmAudio');
+      updateBgmUI();
+      playBGM();
+
+      if (audio) {
+        audio.addEventListener('canplay', () => {
+          if (bgmEnabled && audio.paused) {
+            playBGM();
+          }
+        }, { once: true });
+      }
+
+      window.addEventListener('pointerdown', unlockAudioOnFirstGesture, true);
+      window.addEventListener('touchstart', unlockAudioOnFirstGesture, true);
+      window.addEventListener('mousedown', unlockAudioOnFirstGesture, true);
+      window.addEventListener('keydown', unlockAudioOnFirstGesture, true);
+      window.addEventListener('click', unlockAudioOnFirstGesture, true);
+    }
+
+    window.addEventListener('DOMContentLoaded', initDefaultBGM);
+
+    /**
+     * =========================================================================
+     * NAVIGASI ANTAR HALAMAN SPA
+     * =========================================================================
+     */
+    function showView(viewId) {
+      const views = ['view-landing', 'view-package', 'view-quiz', 'view-result'];
+      views.forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.classList.toggle('hidden', id !== viewId);
+        }
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /**
+     * Langkah 1 -> Langkah 2: Validasi nama lalu arahkan ke halaman pilih paket
+     */
+    function goToPackageSelection(event) {
+      event.preventDefault();
+      const input = document.getElementById('studentNameInput');
+      const errorEl = document.getElementById('nameError');
+      const trimmedName = input.value.trim();
+
+      if (!trimmedName) {
+        errorEl.classList.remove('hidden');
+        input.focus();
+        return;
+      }
+
+      errorEl.classList.add('hidden');
+      studentName = trimmedName;
+      document.getElementById('packageStudentName').textContent = studentName;
+
+      const audio = document.getElementById('bgmAudio');
+      if (bgmEnabled && audio && audio.paused) {
+        playBGM();
+      }
+
+      showView('view-package');
+    }
+
+    /**
+     * Langkah 2 -> Langkah 3: Pilih Paket A, B, atau C dan mulai sesi pengerjaan
+     */
+    function selectPackageAndStart(pkg) {
+      selectedPackage = pkg;
+      currentIndex = 0;
+      userAnswers = {};
+      selectedCardText = null;
+
+      // Terapkan tema aksen sesuai paket
+      document.body.classList.remove('theme-b', 'theme-c');
+      if (pkg === 'B') document.body.classList.add('theme-b');
+      if (pkg === 'C') document.body.classList.add('theme-c');
+
+      const meta = PACKAGE_META[pkg];
+
+      // Acak opsi PG, PGK, dan kartu Drag & Drop
+      questions = meta.bank.map((q) => {
+        if (q.type === 'pg' || q.type === 'pgk') {
+          if (q.type === 'pgk') {
+            userAnswers[q.id] = [];
+          }
+          return { ...q, shuffledOptions: shuffleArray(q.options) };
+        }
+        if (q.type === 'dd') {
+          userAnswers[q.id] = new Array(q.slotCount).fill(null);
+          return { ...q, shuffledCards: shuffleArray(q.cards) };
+        }
+        return { ...q };
+      });
+
+      document.getElementById('displayStudentName').textContent = studentName;
+      document.getElementById('packageBadge').textContent = meta.label;
+
+      showView('view-quiz');
+      renderQuestion();
+    }
+
+    /**
+     * Menghitung jumlah soal yang sudah dijawab lengkap
+     */
+    function countAnsweredQuestions() {
+      let count = 0;
+      questions.forEach((q) => {
+        const ans = userAnswers[q.id];
+        if (q.type === 'dd') {
+          if (Array.isArray(ans) && ans.every((slot) => slot !== null)) {
+            count++;
+          }
+        } else if (q.type === 'pgk') {
+          const requiredMin = q.minSelect || 2;
+          if (Array.isArray(ans) && ans.length >= requiredMin) {
+            count++;
+          }
+        } else {
+          if (ans !== undefined && ans !== null && ans !== '') {
+            count++;
+          }
+        }
+      });
+      return count;
+    }
+
+    /**
+     * =========================================================================
+     * RENDER SOAL (1 SOAL 1 HALAMAN)
+     * =========================================================================
+     */
+    function renderQuestion() {
+      const q = questions[currentIndex];
+      selectedCardText = null;
+
+      document.getElementById('sectionBadge').textContent = q.section;
+      document.getElementById('sectionInstruction').textContent = q.instruction;
+      document.getElementById('questionCounter').textContent = `Soal ${currentIndex + 1} dari ${questions.length}`;
+      document.getElementById('answeredCounter').textContent = `Terjawab: ${countAnsweredQuestions()} / ${questions.length}`;
+
+      const progressPercent = ((currentIndex + 1) / questions.length) * 100;
+      document.getElementById('progressBar').style.width = `${progressPercent}%`;
+
+      const noticeEl = document.getElementById('quizNotice');
+      noticeEl.classList.add('hidden');
+      noticeEl.textContent = '';
+
+      const prevBtn = document.getElementById('prevBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      prevBtn.disabled = currentIndex === 0;
+
+      if (currentIndex === questions.length - 1) {
+        nextBtn.innerHTML = 'Selesai &amp; Lihat Skor &#10003;';
+      } else {
+        nextBtn.innerHTML = 'Selanjutnya &rarr;';
+      }
+
+      const container = document.getElementById('questionContainer');
+      container.innerHTML = '';
+
+      if (q.type === 'pg') {
+        renderMultipleChoice(q, container);
+      } else if (q.type === 'bs') {
+        renderTrueFalse(q, container);
+      } else if (q.type === 'pgk') {
+        renderComplexMultipleChoice(q, container);
+      } else if (q.type === 'dd') {
+        renderDragAndDrop(q, container);
+      }
+    }
+
+    /**
+     * Render Soal Pilihan Ganda (Tanpa Huruf A/B/C/D/E, Opsi Diacak)
+     */
+    function renderMultipleChoice(q, container) {
+      const titleEl = document.createElement('h2');
+      titleEl.className = 'font-bold text-white leading-relaxed text-base sm:text-lg';
+      titleEl.textContent = `${q.id}. ${q.question}`;
+      container.appendChild(titleEl);
+
+      const optionsWrapper = document.createElement('div');
+      optionsWrapper.className = 'space-y-3 mt-4';
+
+      q.shuffledOptions.forEach((optText) => {
+        const isSelected = userAnswers[q.id] === optText;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `w-full text-left p-4 rounded-xl border-2 transition-all flex items-center gap-3.5 ${
+          isSelected
+            ? 'border-accent bg-accent text-midnight shadow-md font-bold'
+            : 'border-white/15 bg-midnight-elevated/70 text-white hover:border-accent hover:bg-accent-soft'
+        }`;
+
+        const indicator = document.createElement('span');
+        indicator.className = `w-5 h-5 rounded-full border-2 flex-shrink-0 flex items-center justify-center ${
+          isSelected ? 'border-midnight bg-midnight' : 'border-slate-400'
+        }`;
+        if (isSelected) {
+          indicator.innerHTML = '<span class="w-2.5 h-2.5 rounded-full bg-pyellow"></span>';
+        }
+
+        const label = document.createElement('span');
+        label.className = 'leading-snug';
+        label.textContent = optText;
+
+        btn.appendChild(indicator);
+        btn.appendChild(label);
+
+        btn.addEventListener('click', () => {
+          userAnswers[q.id] = optText;
+          renderQuestion();
+        });
+
+        optionsWrapper.appendChild(btn);
+      });
+
+      container.appendChild(optionsWrapper);
+    }
+
+    /**
+     * Render Soal Pilihan Ganda Kompleks (Paket C, Pilih 3 jawaban benar, Tanpa Huruf)
+     */
+    function renderComplexMultipleChoice(q, container) {
+      const titleEl = document.createElement('h2');
+      titleEl.className = 'font-bold text-white leading-relaxed text-base sm:text-lg';
+      titleEl.textContent = `${q.id}. ${q.question}`;
+      container.appendChild(titleEl);
+
+      const selectedList = Array.isArray(userAnswers[q.id]) ? userAnswers[q.id] : [];
+      const minSelect = q.minSelect || 3;
+
+      const hintEl = document.createElement('div');
+      hintEl.className = 'text-xs font-semibold text-accent bg-accent-soft border border-accent-soft px-3.5 py-2 rounded-lg inline-block';
+      hintEl.textContent = `Dipilih: ${selectedList.length} opsi (pilih ${minSelect} jawaban yang benar)`;
+      container.appendChild(hintEl);
+
+      const optionsWrapper = document.createElement('div');
+      optionsWrapper.className = 'space-y-3 mt-3';
+
+      q.shuffledOptions.forEach((optText) => {
+        const isSelected = selectedList.includes(optText);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `w-full text-left p-4 rounded-xl border-2 transition-all flex items-center gap-3.5 ${
+          isSelected
+            ? 'border-accent bg-accent text-midnight shadow-md font-bold'
+            : 'border-white/15 bg-midnight-elevated/70 text-white hover:border-accent hover:bg-accent-soft'
+        }`;
+
+        const checkbox = document.createElement('span');
+        checkbox.className = `w-5 h-5 rounded-md border-2 flex-shrink-0 flex items-center justify-center text-xs font-extrabold ${
+          isSelected ? 'border-midnight bg-midnight text-pyellow' : 'border-slate-400 bg-transparent'
+        }`;
+        checkbox.textContent = isSelected ? '✓' : '';
+
+        const label = document.createElement('span');
+        label.className = 'leading-snug';
+        label.textContent = optText;
+
+        btn.appendChild(checkbox);
+        btn.appendChild(label);
+
+        btn.addEventListener('click', () => {
+          const current = Array.isArray(userAnswers[q.id]) ? [...userAnswers[q.id]] : [];
+          const idx = current.indexOf(optText);
+          if (idx === -1) {
+            current.push(optText);
+          } else {
+            current.splice(idx, 1);
+          }
+          userAnswers[q.id] = current;
+          renderQuestion();
+        });
+
+        optionsWrapper.appendChild(btn);
+      });
+
+      container.appendChild(optionsWrapper);
+    }
+
+    /**
+     * Render Soal Benar / Salah (Paket A)
+     */
+    function renderTrueFalse(q, container) {
+      const titleEl = document.createElement('h2');
+      titleEl.className = 'font-bold text-white leading-relaxed text-base sm:text-lg';
+      titleEl.textContent = `${q.id}. ${q.question}`;
+      container.appendChild(titleEl);
+
+      const grid = document.createElement('div');
+      grid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-4 mt-5';
+
+      ['Benar', 'Salah'].forEach((choice) => {
+        const isSelected = userAnswers[q.id] === choice;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `p-5 rounded-xl border-2 font-bold text-center transition-all flex items-center justify-center gap-3 ${
+          isSelected
+            ? 'border-accent bg-accent text-midnight shadow-md'
+            : 'border-white/15 bg-midnight-elevated/70 text-white hover:border-accent hover:bg-accent-soft'
+        }`;
+
+        const icon = choice === 'Benar' ? '✓' : '✕';
+        btn.innerHTML = `<span class="inline-flex items-center justify-center w-7 h-7 rounded-full ${
+          isSelected ? 'bg-midnight text-pyellow' : 'bg-accent-soft text-accent'
+        } font-extrabold text-sm">${icon}</span><span>${choice}</span>`;
+
+        btn.addEventListener('click', () => {
+          userAnswers[q.id] = choice;
+          renderQuestion();
+        });
+
+        grid.appendChild(btn);
+      });
+
+      container.appendChild(grid);
+    }
+
+    /**
+     * Fungsi pembantu membuat elemen Drop Slot (Drag HTML5 + Tap-to-Place)
+     */
+    function createDropSlotElement(q, slotIdx, isFullWidth = false) {
+      const slotsState = userAnswers[q.id];
+      const filledText = slotsState[slotIdx];
+
+      const slotEl = document.createElement('span');
+      slotEl.className = `drop-slot ${isFullWidth ? 'drop-slot-full' : ''} ${
+        filledText ? 'filled' : ''
+      } ${selectedCardText && !filledText ? 'selected-target' : ''}`;
+      slotEl.dataset.slotIndex = slotIdx;
+      slotEl.textContent = filledText ? filledText : (isFullWidth ? 'Taruh / ketuk kartu jawaban di sini...' : '.....');
+      slotEl.title = filledText
+        ? 'Klik untuk mengembalikan kartu'
+        : 'Letakkan kartu jawaban di sini';
+
+      slotEl.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        slotEl.classList.add('drag-over');
+      });
+      slotEl.addEventListener('dragleave', () => {
+        slotEl.classList.remove('drag-over');
+      });
+      slotEl.addEventListener('drop', (e) => {
+        e.preventDefault();
+        slotEl.classList.remove('drag-over');
+        const draggedText = e.dataTransfer.getData('text/plain');
+        if (draggedText) {
+          placeCardInSlot(q.id, slotIdx, draggedText);
+        }
+      });
+
+      slotEl.addEventListener('click', () => {
+        if (selectedCardText) {
+          placeCardInSlot(q.id, slotIdx, selectedCardText);
+          selectedCardText = null;
+        } else if (filledText) {
+          userAnswers[q.id][slotIdx] = null;
+          renderQuestion();
+        }
+      });
+
+      return slotEl;
+    }
+
+    /**
+     * Merender teks template dengan penanda {0}, {1}, ... menjadi teks + drop slot
+     */
+    function appendTemplateWithSlots(targetEl, templateStr, q) {
+      const parts = templateStr.split(/(\{\d+\})/g);
+      parts.forEach((part) => {
+        const match = part.match(/^\{(\d+)\}$/);
+        if (match) {
+          const slotIdx = parseInt(match[1], 10);
+          targetEl.appendChild(createDropSlotElement(q, slotIdx, false));
+        } else {
+          targetEl.appendChild(document.createTextNode(part));
+        }
+      });
+    }
+
+    /**
+     * Render Soal Drag and Drop (Layout Kanan-Kiri: Soal 60% & Kartu Pilihan 40%)
+     */
+    function renderDragAndDrop(q, container) {
+      const slotsState = userAnswers[q.id];
+
+      const topicEl = document.createElement('h2');
+      topicEl.className = 'font-bold text-accent text-base sm:text-lg';
+      topicEl.textContent = `${q.id}. ${q.title}`;
+      container.appendChild(topicEl);
+
+      const splitLayout = document.createElement('div');
+      splitLayout.className = 'flex flex-col md:flex-row gap-5 lg:gap-6 items-start';
+
+      // Kolom Kiri (60%): Area Soal & Kotak Isian
+      const leftCol = document.createElement('div');
+      leftCol.className = 'w-full md:w-[60%] space-y-4';
+
+      if (q.ddStyle === 'table') {
+        const introEl = document.createElement('p');
+        introEl.className = 'text-slate-200 leading-relaxed';
+        introEl.textContent = q.intro;
+        leftCol.appendChild(introEl);
+
+        const tableWrap = document.createElement('div');
+        tableWrap.className = 'overflow-hidden rounded-2xl border border-white/15 bg-midnight-elevated/60';
+
+        const table = document.createElement('table');
+        table.className = 'w-full border-collapse text-left';
+
+        const thead = document.createElement('thead');
+        thead.innerHTML = `
+          <tr class="bg-accent text-midnight">
+            <th class="p-3.5 font-extrabold w-1/3 border-r border-midnight/15">${q.headers[0]}</th>
+            <th class="p-3.5 font-extrabold w-2/3">${q.headers[1]}</th>
+          </tr>
+        `;
+        table.appendChild(thead);
+
+        const tbody = document.createElement('tbody');
+        q.rows.forEach((row) => {
+          const tr = document.createElement('tr');
+          tr.className = 'border-t border-white/10';
+
+          const tdLabel = document.createElement('td');
+          tdLabel.className = 'p-3.5 font-bold text-accent bg-midnight/50 align-middle border-r border-white/10';
+          tdLabel.textContent = row.label;
+
+          const tdSlot = document.createElement('td');
+          tdSlot.className = 'p-3 align-middle';
+          tdSlot.appendChild(createDropSlotElement(q, row.slotIndex, true));
+
+          tr.appendChild(tdLabel);
+          tr.appendChild(tdSlot);
+          tbody.appendChild(tr);
+        });
+        table.appendChild(tbody);
+        tableWrap.appendChild(table);
+        leftCol.appendChild(tableWrap);
+      } else if (q.ddStyle === 'lines') {
+        const introEl = document.createElement('p');
+        introEl.className = 'text-slate-200 leading-relaxed font-medium';
+        introEl.textContent = q.intro;
+        leftCol.appendChild(introEl);
+
+        // Jika soal memiliki tabel data pendukung (misal soal data buku Paket C)
+        if (q.dataTable) {
+          const dtWrap = document.createElement('div');
+          dtWrap.className = 'overflow-hidden rounded-xl border border-white/15 bg-midnight-deep/70 max-w-xs';
+          const dt = document.createElement('table');
+          dt.className = 'w-full text-sm text-left border-collapse';
+          dt.innerHTML = `
+            <thead>
+              <tr class="bg-accent-soft text-accent">
+                <th class="px-4 py-2 font-bold border-b border-white/10">${q.dataTable.headers[0]}</th>
+                <th class="px-4 py-2 font-bold border-b border-white/10">${q.dataTable.headers[1]}</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${q.dataTable.rows.map((r) => `
+                <tr class="border-b border-white/5 last:border-0">
+                  <td class="px-4 py-1.5 text-white">${r[0]}</td>
+                  <td class="px-4 py-1.5 text-lpink font-semibold">${r[1]}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          `;
+          dtWrap.appendChild(dt);
+          leftCol.appendChild(dtWrap);
+        }
+
+        const listBox = document.createElement('div');
+        listBox.className = 'p-4 sm:p-5 rounded-2xl bg-midnight-elevated/70 border border-accent-soft space-y-3.5 leading-loose text-white';
+
+        q.lines.forEach((lineStr) => {
+          const lineEl = document.createElement('div');
+          appendTemplateWithSlots(lineEl, lineStr, q);
+          listBox.appendChild(lineEl);
+        });
+
+        leftCol.appendChild(listBox);
+      } else {
+        const sentenceBox = document.createElement('div');
+        sentenceBox.className = 'p-4 sm:p-5 rounded-2xl bg-midnight-elevated/70 border border-accent-soft leading-loose text-white';
+        appendTemplateWithSlots(sentenceBox, q.template, q);
+        leftCol.appendChild(sentenceBox);
+      }
+
+      // Kolom Kanan (40%): Area Kartu Jawaban
+      const rightCol = document.createElement('div');
+      rightCol.className = 'w-full md:w-[40%] md:sticky md:top-6 space-y-2.5';
+
+      const poolHeader = document.createElement('div');
+      poolHeader.className = 'flex items-center justify-between';
+      poolHeader.innerHTML = `
+        <span class="text-sm font-bold text-accent">Kartu Jawaban:</span>
+        <button type="button" onclick="clearDragDropSlots(${q.id})" class="text-xs font-semibold text-lpink hover:text-pyellow underline">
+          Reset Kotak Isian
+        </button>
+      `;
+      rightCol.appendChild(poolHeader);
+
+      const cardsPool = document.createElement('div');
+      cardsPool.className = 'flex flex-col gap-2.5 p-3.5 rounded-2xl bg-midnight-deep/80 border border-white/15 min-h-[120px]';
+
+      const availableCards = q.shuffledCards.filter((card) => !slotsState.includes(card));
+
+      if (availableCards.length === 0) {
+        const emptyNote = document.createElement('span');
+        emptyNote.className = 'text-sm text-slate-400 italic';
+        emptyNote.textContent = 'Semua kartu telah digunakan.';
+        cardsPool.appendChild(emptyNote);
+      } else {
+        availableCards.forEach((cardText) => {
+          const cardEl = document.createElement('div');
+          const isSelected = selectedCardText === cardText;
+          cardEl.className = `drag-card w-full px-3.5 py-2.5 rounded-xl border-2 font-medium text-sm shadow-sm leading-snug ${
+            isSelected
+              ? 'card-selected'
+              : 'bg-midnight-elevated border-accent-soft text-white hover:border-accent hover:bg-accent-soft'
+          }`;
+          cardEl.draggable = true;
+          cardEl.textContent = cardText;
+
+          cardEl.addEventListener('dragstart', (e) => {
+            e.dataTransfer.setData('text/plain', cardText);
+            cardEl.classList.add('dragging');
+          });
+          cardEl.addEventListener('dragend', () => {
+            cardEl.classList.remove('dragging');
+          });
+
+          cardEl.addEventListener('click', () => {
+            if (selectedCardText === cardText) {
+              selectedCardText = null;
+              renderQuestion();
+            } else {
+              selectedCardText = cardText;
+              renderQuestionKeepSelection(cardText);
+            }
+          });
+
+          cardsPool.appendChild(cardEl);
+        });
+      }
+
+      rightCol.appendChild(cardsPool);
+
+      splitLayout.appendChild(leftCol);
+      splitLayout.appendChild(rightCol);
+      container.appendChild(splitLayout);
+    }
+
+    function renderQuestionKeepSelection(cardText) {
+      const savedSelection = cardText;
+      renderQuestion();
+      selectedCardText = savedSelection;
+
+      const cards = document.querySelectorAll('.drag-card');
+      cards.forEach((el) => {
+        if (el.textContent === savedSelection) {
+          el.classList.add('card-selected');
+          el.classList.remove('bg-midnight-elevated', 'text-white');
+        }
+      });
+      const slots = document.querySelectorAll('.drop-slot:not(.filled)');
+      slots.forEach((el) => el.classList.add('selected-target'));
+    }
+
+    function placeCardInSlot(questionId, slotIdx, cardText) {
+      const slots = userAnswers[questionId];
+      const existingIdx = slots.indexOf(cardText);
+      if (existingIdx !== -1) {
+        slots[existingIdx] = null;
+      }
+      slots[slotIdx] = cardText;
+      renderQuestion();
+    }
+
+    function clearDragDropSlots(questionId) {
+      const q = questions.find((item) => item.id === questionId);
+      if (!q) return;
+      userAnswers[questionId] = new Array(q.slotCount).fill(null);
+      selectedCardText = null;
+      renderQuestion();
+    }
+
+    /**
+     * =========================================================================
+     * NAVIGASI SOAL SEBELUMNYA / SELANJUTNYA
+     * =========================================================================
+     */
+    function prevQuestion() {
+      if (currentIndex > 0) {
+        currentIndex--;
+        renderQuestion();
+      }
+    }
+
+    function nextQuestion() {
+      const q = questions[currentIndex];
+      const noticeEl = document.getElementById('quizNotice');
+
+      let isCurrentAnswered = false;
+      if (q.type === 'dd') {
+        isCurrentAnswered = Array.isArray(userAnswers[q.id]) && userAnswers[q.id].every((s) => s !== null);
+      } else if (q.type === 'pgk') {
+        const minSelect = q.minSelect || 2;
+        isCurrentAnswered = Array.isArray(userAnswers[q.id]) && userAnswers[q.id].length >= minSelect;
+      } else {
+        isCurrentAnswered = Boolean(userAnswers[q.id]);
+      }
+
+      if (!isCurrentAnswered) {
+        if (q.type === 'dd') {
+          noticeEl.textContent = 'Mohon lengkapi semua kotak isian terlebih dahulu sebelum melanjutkan.';
+        } else if (q.type === 'pgk') {
+          noticeEl.textContent = `Mohon pilih minimal ${q.minSelect || 2} jawaban yang benar terlebih dahulu sebelum melanjutkan.`;
+        } else {
+          noticeEl.textContent = 'Mohon pilih salah satu jawaban terlebih dahulu sebelum melanjutkan.';
+        }
+        noticeEl.classList.remove('hidden');
+        return;
+      }
+
+      if (currentIndex < questions.length - 1) {
+        currentIndex++;
+        renderQuestion();
+      } else {
+        openConfirmModal();
+      }
+    }
+
+    function openConfirmModal() {
+      const answered = countAnsweredQuestions();
+      const modalText = document.getElementById('confirmModalText');
+      modalText.textContent = `Kamu telah menjawab ${answered} dari ${questions.length} soal. Setelah dikirim, skor akhir dan rekap jawaban akan ditampilkan serta dicatat otomatis.`;
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirmModal').classList.add('hidden');
+    }
+
+    /**
+     * =========================================================================
+     * PENILAIAN, REKAP JAWABAN & PENGIRIMAN KE GOOGLE SPREADSHEET
+     * =========================================================================
+     */
+    function isQuestionCorrect(q, ans) {
+      if (q.type === 'pg' || q.type === 'bs') {
+        return ans === q.answer;
+      }
+      if (q.type === 'pgk') {
+        if (!Array.isArray(ans)) return false;
+        return (
+          ans.length === q.answers.length &&
+          q.answers.every((correctOpt) => ans.includes(correctOpt))
+        );
+      }
+      if (q.type === 'dd') {
+        return Array.isArray(ans) && q.validate(ans);
+      }
+      return false;
+    }
+
+    function finalizeQuiz() {
+      closeConfirmModal();
+
+      let part1Correct = 0;
+      let part2Correct = 0;
+      let part3Correct = 0;
+
+      questions.forEach((q) => {
+        if (isQuestionCorrect(q, userAnswers[q.id])) {
+          if (q.part === 1) part1Correct++;
+          else if (q.part === 2) part2Correct++;
+          else if (q.part === 3) part3Correct++;
+        }
+      });
+
+      const meta = PACKAGE_META[selectedPackage];
+      const totalCorrect = part1Correct + part2Correct + part3Correct;
+      const finalScore = Math.round((totalCorrect / questions.length) * 100);
+
+      document.getElementById('resultPackageLabel').textContent = `REMIDI PSAS Informatika Fase E • ${meta.label}`;
+      document.getElementById('resultName').textContent = studentName;
+      document.getElementById('resultScore').textContent = finalScore;
+      document.getElementById('resultDetail').textContent = `${totalCorrect} dari ${questions.length} soal benar`;
+
+      document.getElementById('labelPart1').textContent = meta.partLabels[0];
+      document.getElementById('labelPart2').textContent = meta.partLabels[1];
+      document.getElementById('labelPart3').textContent = meta.partLabels[2];
+      document.getElementById('scorePart1').textContent = `${part1Correct} / ${meta.partTotals[0]}`;
+      document.getElementById('scorePart2').textContent = `${part2Correct} / ${meta.partTotals[1]}`;
+      document.getElementById('scorePart3').textContent = `${part3Correct} / ${meta.partTotals[2]}`;
+
+      renderAnswerRecap(totalCorrect);
+      showView('view-result');
+
+      // Kirim data ke Google Spreadsheet (struktur field sama persis dengan Google Apps Script sebelumnya)
+      submitToSpreadsheet({
+        timestamp: new Date().toLocaleString('id-ID'),
+        nama: studentName,
+        kelompok: meta.label,
+        skor: finalScore,
+        benar: totalCorrect,
+        totalSoal: questions.length,
+        skorBagian1: part1Correct,
+        skorBagian2: part2Correct,
+        skorBagian3: part3Correct
+      });
+    }
+
+    /**
+     * Merender Rekap Jawaban lengkap di halaman akhir
+     */
+    function renderAnswerRecap(totalCorrect) {
+      const recapContainer = document.getElementById('recapContainer');
+      const recapBadge = document.getElementById('recapSummaryBadge');
+      recapContainer.innerHTML = '';
+      recapBadge.textContent = `${totalCorrect} Benar • ${questions.length - totalCorrect} Salah`;
+
+      questions.forEach((q) => {
+        const ans = userAnswers[q.id];
+        const correct = isQuestionCorrect(q, ans);
+
+        const card = document.createElement('div');
+        card.className = `p-4 sm:p-5 rounded-xl border-2 ${
+          correct
+            ? 'border-pyellow/40 bg-pyellow/10'
+            : 'border-lpink/40 bg-lpink/10'
+        }`;
+
+        const questionHeading = q.type === 'dd' ? `${q.id}. ${q.title}` : `${q.id}. ${q.question}`;
+
+        let studentAnsText = '-';
+        if (q.type === 'pg' || q.type === 'bs') {
+          studentAnsText = ans || '-';
+        } else if (q.type === 'pgk') {
+          studentAnsText = Array.isArray(ans) && ans.length ? ans.join(' ; ') : '-';
+        } else if (q.type === 'dd') {
+          studentAnsText = Array.isArray(ans) ? ans.map((s) => s || '(kosong)').join(' | ') : '-';
+        }
+
+        let keyAnsText = '';
+        if (q.type === 'pg' || q.type === 'bs') {
+          keyAnsText = q.answer;
+        } else if (q.type === 'pgk') {
+          keyAnsText = q.answers.join(' ; ');
+        } else if (q.type === 'dd') {
+          keyAnsText = q.answerText || '-';
+        }
+
+        const headerRow = document.createElement('div');
+        headerRow.className = 'flex items-start justify-between gap-3';
+
+        const titleEl = document.createElement('div');
+        titleEl.className = 'font-bold text-white text-sm sm:text-base leading-snug';
+        titleEl.textContent = questionHeading;
+
+        const badgeEl = document.createElement('span');
+        badgeEl.className = `flex-shrink-0 px-2.5 py-1 rounded-full text-xs font-extrabold ${
+          correct ? 'bg-pyellow text-midnight' : 'bg-lpink text-midnight'
+        }`;
+        badgeEl.textContent = correct ? 'Benar ✓' : 'Salah ✕';
+
+        headerRow.appendChild(titleEl);
+        headerRow.appendChild(badgeEl);
+        card.appendChild(headerRow);
+
+        const detailBox = document.createElement('div');
+        detailBox.className = 'mt-3 space-y-1.5 text-sm';
+
+        const studentLine = document.createElement('div');
+        studentLine.innerHTML = `<span class="font-semibold text-slate-300">Jawabanmu: </span>`;
+        const studentVal = document.createElement('span');
+        studentVal.className = correct ? 'text-pyellow font-semibold' : 'text-lpink font-semibold';
+        studentVal.textContent = studentAnsText;
+        studentLine.appendChild(studentVal);
+        detailBox.appendChild(studentLine);
+
+        if (!correct) {
+          const keyLine = document.createElement('div');
+          keyLine.innerHTML = `<span class="font-semibold text-slate-300">Kunci Jawaban: </span>`;
+          const keyVal = document.createElement('span');
+          keyVal.className = 'text-pyellow font-semibold';
+          keyVal.textContent = keyAnsText;
+          keyLine.appendChild(keyVal);
+          detailBox.appendChild(keyLine);
+        }
+
+        card.appendChild(detailBox);
+        recapContainer.appendChild(card);
+      });
+    }
+
+    /**
+     * Mengirim hasil ke Google Apps Script Web App yang terhubung dengan Spreadsheet
+     */
+    async function submitToSpreadsheet(payload) {
+      const statusEl = document.getElementById('sheetStatus');
+
+      if (!SPREADSHEET_WEB_APP_URL) {
+        statusEl.className = 'p-3.5 rounded-xl text-sm font-medium bg-pyellow/15 text-pyellow border border-pyellow/35';
+        statusEl.textContent = 'Mode Pratinjau: URL Google Spreadsheet belum diisi pada kode (SPREADSHEET_WEB_APP_URL).';
+        return;
+      }
+
+      statusEl.className = 'p-3.5 rounded-xl text-sm font-medium bg-midnight-elevated text-slate-200 border border-white/15';
+      statusEl.textContent = 'Sedang mengirim nilai ke Google Spreadsheet...';
+
+      try {
+        await fetch(SPREADSHEET_WEB_APP_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(payload)
+        });
+
+        statusEl.className = 'p-3.5 rounded-xl text-sm font-medium bg-pyellow/15 text-pyellow border border-pyellow/40';
+        statusEl.textContent = 'Nilai berhasil dikirim dan tersimpan di Google Spreadsheet.';
+      } catch (error) {
+        statusEl.className = 'p-3.5 rounded-xl text-sm font-medium bg-lpink/15 text-lpink border border-lpink/40';
+        statusEl.textContent = 'Gagal mengirim otomatis ke Spreadsheet. Silakan tangkap layar (screenshot) nilai ini untuk guru.';
+      }
+    }
+
+    /**
+     * Mengulangi pengerjaan dan kembali ke halaman pengisian identitas
+     */
+    function resetToLanding() {
+      studentName = '';
+      selectedPackage = 'A';
+      currentIndex = 0;
+      userAnswers = {};
+      selectedCardText = null;
+      document.body.classList.remove('theme-b', 'theme-c');
+      document.getElementById('studentNameInput').value = '';
+      document.getElementById('nameError').classList.add('hidden');
+      showView('view-landing');
+    }
+  </script>
+</body>
+</html>
